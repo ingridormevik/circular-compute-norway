@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circular Compute Norway · Havet som kjøler</title>
+<style>
+  /* Hagen palette: background #0B0D0C, ivory #E8E1D2, muted #A99F8B, gold #D9BD84. Cormorant Garamond with its real italic, no other named face. */
+  @font-face{font-family:"Cormorant Garamond";font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/cormorant-garamond-latin-400-normal.woff2") format("woff2")}
+  @font-face{font-family:"Cormorant Garamond";font-style:italic;font-weight:400;font-display:swap;src:url("assets/fonts/cormorant-garamond-latin-400-italic.woff2") format("woff2")}
+  @font-face{font-family:"Cormorant Garamond";font-style:normal;font-weight:500;font-display:swap;src:url("assets/fonts/cormorant-garamond-latin-500-normal.woff2") format("woff2")}
+  @font-face{font-family:"Cormorant Garamond";font-style:italic;font-weight:500;font-display:swap;src:url("assets/fonts/cormorant-garamond-latin-500-italic.woff2") format("woff2")}
+  :root{--bg:#0B0D0C;--ink:#F3EDDF;--muted:#CBC1AB;--gold:#E3C98F;--sea:#8DB5B2;--copper:#C98A5B;--line:rgba(217,189,132,.3);--serif:"Cormorant Garamond",serif}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;scrollbar-width:none} html::-webkit-scrollbar{width:0;height:0}   /* no scroll indicator while exploring; Archive keeps its own thin scrollbar */
+  body{background:var(--bg);color:var(--ink);font:400 22px/1.5 var(--serif);overflow-x:hidden;-webkit-font-smoothing:antialiased;text-shadow:0 0 20px rgba(0,0,0,.9),0 1px 3px rgba(0,0,0,.8)}
+  canvas#scene{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block}
+
+  /* ---------- the page: a film. The chapters of the pitch are the scroll distance; the words come as subtitles (#subs) and the full text is in Archive ---------- */
+  main{position:relative;z-index:2}
+  section{position:relative;min-height:100vh;display:flex;align-items:center;padding:12vh 8vw}
+  section.right{justify-content:flex-end}
+  .card{position:relative;max-width:34rem;opacity:0;transform:translateY(26px);filter:blur(7px);transition:opacity 1.5s ease,transform 1.5s ease,filter 1.5s ease}
+  .card.on{opacity:1;transform:none;filter:none}
+  /* the chapter cards no longer sit on the picture: the sections keep their height (so the scroll distance and the camera route are unchanged) but are not drawn.
+     If the 3D scene cannot start (no WebGL), body.ready is never set and the text stays visible as a plain page. */
+  body.ready main section{visibility:hidden}
+  body.nogl .card{opacity:1;transform:none;filter:none}
+  .kicker{font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+  h1{font-size:clamp(52px,8vw,118px);line-height:.94;font-weight:400;letter-spacing:-.012em}
+  h2{font-size:clamp(38px,4.8vw,70px);line-height:1;font-weight:400;margin-bottom:20px}
+  .big{font-size:clamp(34px,4vw,56px);font-weight:300;line-height:1;color:var(--ink);font-variant-numeric:lining-nums tabular-nums;margin-bottom:10px}
+  p{margin-top:14px;font-size:clamp(21px,1.6vw,27px);line-height:1.5;color:#F3EDDF;max-width:30em}
+  .yours{margin-top:26px;padding-top:14px;border-top:1px solid rgba(217,189,132,.28);color:var(--muted);font-style:italic;font-size:19px;opacity:.9}
+  .src{margin-top:30px;max-width:34em;font-size:13px;line-height:1.45;letter-spacing:.02em;font-style:italic;color:var(--muted)}
+  .src a{color:var(--muted)}
+  .timeline{list-style:none;margin-top:18px}
+  .timeline li{padding:5px 0;font-size:clamp(18px,1.4vw,23px)}
+  .timeline b{color:var(--gold);font-weight:500;font-variant-numeric:lining-nums tabular-nums;margin-right:14px}
+  .ask{font-size:clamp(26px,3.2vw,44px);line-height:1.2}
+
+  /* ---------- the few things that stay on screen ---------- */
+  #brand{position:fixed;top:24px;left:34px;z-index:5;pointer-events:none;font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--muted)}
+  #chapter{position:fixed;top:46px;left:34px;z-index:5;pointer-events:none;font-size:19px;font-style:italic;letter-spacing:.04em;color:var(--ink);transition:opacity .6s}
+  #menuBtn{position:fixed;top:22px;right:34px;z-index:8;background:none;border:0;border-bottom:1px solid transparent;color:var(--ink);font:inherit;font-size:15px;font-style:italic;letter-spacing:.12em;padding:2px 0 4px;cursor:pointer;text-shadow:inherit;transition:opacity .45s ease,border-color .3s ease,color .3s ease}
+  #menuBtn:hover{border-color:var(--gold);color:var(--gold)}
+  #nav{position:fixed;right:34px;top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;gap:12px;align-items:flex-end;pointer-events:none}
+  #nav i{display:block;height:1px;width:10px;background:rgba(232,225,210,.26);transition:width .5s,background .5s}
+  #nav i.on{width:28px;background:var(--gold)}
+  #progress{display:none}
+  #hint{position:fixed;bottom:138px;left:50%;transform:translateX(-50%);z-index:5;font-size:12px;letter-spacing:.36em;text-transform:uppercase;color:var(--muted);transition:opacity .8s;pointer-events:none}
+  #hint::after{content:"";display:block;width:1px;height:34px;background:var(--gold);margin:10px auto 0;animation:drip 2.4s ease-in-out infinite;transform-origin:top}
+  @keyframes drip{0%{transform:scaleY(0)}60%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
+  #proto{position:fixed;left:34px;bottom:20px;z-index:5;max-width:38vw;font-size:12px;font-style:italic;letter-spacing:.02em;color:rgba(169,159,139,.68);pointer-events:none}
+  /* the chronology: twelve stations along a quiet typographic baseline (no dot-stepper) */
+  #rooms12{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);z-index:6;width:min(760px,82vw);display:flex;flex-direction:column;align-items:center;gap:6px}
+  #rooms12 .lbl{font-size:12px;font-style:italic;letter-spacing:.1em;color:rgba(203,193,171,.72)}
+  #rooms12 .track{position:relative;display:flex;justify-content:space-between;width:100%;border-top:1px solid rgba(243,237,223,.14);padding-top:8px}
+  #rooms12 button{position:relative;background:none;border:0;padding:2px 6px 4px;color:rgba(203,193,171,.58);font:inherit;font-size:15px;font-variant-numeric:lining-nums tabular-nums;letter-spacing:.06em;cursor:default;text-shadow:inherit;display:flex;flex-direction:column;align-items:center;border-bottom:1px solid transparent;transition:color .35s,border-color .35s}
+  #rooms12 button i{display:none}
+  #rooms12 button.built{color:var(--ink);cursor:pointer}
+  #rooms12 button.soon{opacity:.48}
+  #rooms12 button.near{color:var(--gold)}
+  #rooms12 button.here{color:var(--gold);border-bottom-color:var(--gold)}
+  #rooms12 button:hover .tip{opacity:1}
+  #rooms12 .tip{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:14px;font-style:italic;letter-spacing:.02em;color:var(--ink);background:rgba(11,13,12,.9);padding:4px 11px;border-bottom:1px solid rgba(217,189,132,.35);opacity:0;transition:opacity .25s;pointer-events:none}
+  #toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%) translateY(8px);z-index:12;font-size:18px;font-style:italic;color:var(--ink);background:rgba(11,13,12,.88);padding:8px 18px;opacity:0;transition:opacity .4s,transform .4s;pointer-events:none}
+  #toast.on{opacity:1;transform:translateX(-50%)}
+  #roomStep{display:inline-flex;gap:14px;align-items:baseline} #roomStep button{background:none;border:0;color:var(--ink);font:inherit;font-size:20px;cursor:pointer;text-shadow:inherit;letter-spacing:0} #roomStep button:disabled{opacity:.3;cursor:default}
+  body.inroom #rooms12{bottom:92px}
+  .lab{position:fixed;left:0;top:0;z-index:4;pointer-events:none;font-size:13px;letter-spacing:.34em;text-transform:uppercase;color:var(--ink);opacity:0;white-space:nowrap}
+  .lab::before{content:"";display:block;width:1px;height:30px;background:var(--gold);margin:0 auto 8px}
+  #perf{display:none;position:fixed;right:14px;bottom:12px;z-index:9;font-size:13px;font-style:italic;color:var(--muted);pointer-events:none}
+  body.perf #perf{display:block}
+  #boot{position:fixed;inset:0;z-index:30;background:#0B0D0C;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:20px;letter-spacing:.5em;text-transform:uppercase;transition:opacity 1s} #boot.gone{opacity:0;pointer-events:none}
+
+  /* ---------- the menu: everything else lives here ---------- */
+  #menu{position:fixed;top:0;right:0;bottom:0;width:min(380px,92vw);z-index:9;background:rgba(11,13,12,.95);border-left:1px solid rgba(217,189,132,.14);padding:78px 34px 34px;transform:translateX(104%);transition:transform .7s cubic-bezier(.2,.7,.2,1);overflow:auto}
+  #menu.open{transform:none}
+  #menu h3{font-size:12px;font-weight:400;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);margin:30px 0 12px}
+  #menu h3:first-of-type{margin-top:0}
+  #menu button{background:none;border:0;color:var(--muted);font:inherit;font-size:25px;line-height:1.25;cursor:pointer;text-align:left;padding:2px 0;text-shadow:none}
+  #menu button small{display:block;font-size:14px;font-style:italic;letter-spacing:.02em;color:rgba(169,159,139,.75)}
+  #menu button:hover{color:var(--ink)}
+  #menu .note{font-size:14px;font-style:italic;color:rgba(169,159,139,.78);margin-top:34px}
+
+  /* ---------- the Archive ---------- */
+  #archive{position:fixed;top:0;right:0;bottom:0;width:min(560px,94vw);z-index:7;background:rgba(11,13,12,.96);border-left:1px solid rgba(217,189,132,.14);padding:78px 34px 34px;overflow:auto;font-size:17px}
+  #archive[hidden]{display:none}
+  #archive h2{font-size:34px;font-weight:400;margin-bottom:8px}
+  .pnote{color:var(--muted);font-style:italic;font-size:15px;margin-bottom:14px}
+  #archive ul.key{display:flex;flex-wrap:wrap;gap:6px 22px;margin:8px 0} #archive ul.key li{display:flex;align-items:center;gap:9px;margin:0;color:var(--ink)} #archive ul.key i{width:8px;height:8px;border-radius:50%;flex:none}
+  .st{display:inline-block;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink);white-space:nowrap;border-bottom:1px solid var(--line);padding-bottom:1px}
+  .st-REG{color:var(--gold);border-color:var(--gold)} .st-DOK{color:var(--sea);border-color:var(--sea)} .st-OPR{color:#C9AA78;border-style:double;border-bottom-width:3px}
+  .st-FOR{color:#B7D4AE;border-color:#B7D4AE} .st-UAV{color:var(--muted);border-style:dashed} .st-SPE{color:var(--copper);border-color:var(--copper);border-style:dashed}
+  .cl{border-top:1px solid rgba(217,189,132,.18);padding:12px 0;font-size:17px} .cl p{margin:7px 0;font-size:inherit;color:inherit} .cl .cv{font-style:italic;color:var(--muted);font-size:15px}
+  .cl a{color:var(--gold);font-size:14px;word-break:break-word} .cl .vz{font-size:13px;color:var(--muted);margin-top:4px}
+  .cl-h{display:flex;gap:12px;align-items:center;flex-wrap:wrap} .lv{font-size:12px;color:var(--muted);font-style:italic}
+  #archive ul{list-style:none;margin:8px 0 14px;font-size:14px} #archive li{margin:5px 0;color:var(--muted)}
+  .ar h3{font-size:22px;font-weight:500;margin:20px 0 4px} .rs{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-left:10px} .rs.on{color:var(--gold)}
+
+  /* ---------- rooms ---------- */
+  body.inroom main,body.inroom #nav,body.inroom #chapter,body.inroom #hint{opacity:0!important;pointer-events:none!important} body.inroom{overflow:hidden}
+  *{scrollbar-width:thin;scrollbar-color:rgba(227,201,143,.45) transparent}
+  #room{position:fixed;inset:0;z-index:6;pointer-events:none} #room[hidden]{display:none}
+  #roomBar{position:absolute;top:80px;left:34px;display:flex;gap:22px;align-items:baseline;pointer-events:auto;font-size:15px;font-style:italic;letter-spacing:.04em;color:var(--muted)}
+  #roomBack{background:none;border:0;border-bottom:1px solid rgba(217,189,132,.45);color:var(--ink);font:inherit;letter-spacing:inherit;padding:2px 0 4px;cursor:pointer;text-shadow:inherit}
+  #roomBack:hover{border-bottom-color:var(--gold);color:var(--gold)}
+  /* the room's words are the subtitle (#subs); its sources and the comparison table are in Archive. No panel sits on the picture. */
+  #archive table{border-collapse:collapse;width:100%;font-size:15px} #archive table th,#archive table td{border-top:1px solid rgba(217,189,132,.18);padding:7px 9px;vertical-align:top;text-align:left;font-weight:400} #archive table thead th{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted)} #archive table td span{display:block;margin-top:3px;color:var(--muted)}
+  #roomScrubWrap{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);width:min(460px,56vw);display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;font-style:italic;letter-spacing:.06em;color:var(--muted);pointer-events:auto}
+  #roomScrub{-webkit-appearance:none;appearance:none;width:100%;height:1px;background:rgba(243,237,223,.26);outline:none;cursor:pointer}
+  #roomScrub::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:9px;height:9px;border-radius:50%;background:#D9BD84;border:1px solid #0B0D0C;cursor:pointer;transition:transform .2s}
+  #roomScrub::-webkit-slider-thumb:hover{transform:scale(1.3)}
+  #roomScrub::-moz-range-thumb{width:9px;height:9px;border-radius:50%;background:#D9BD84;border:1px solid #0B0D0C;cursor:pointer}
+  /* ---------- the quiet chrome: hidden while you look, shown when the pointer, a finger or the keyboard goes to an edge ---------- */
+  #brand,#chapter,#nav,#rooms12,#proto,#roomBar,#roomScrubWrap{opacity:0;pointer-events:none;transition:opacity .45s ease}   /* never visibility:hidden, so Tab can still reach the buttons */
+  #hint,#progress{display:none}
+  body.edge-ui #brand,body.edge-ui #chapter,body.edge-ui #nav,body.edge-ui #rooms12,body.edge-ui #roomBar,body.edge-ui #roomScrubWrap,body.edge-ui #proto,body.proto-on #proto{opacity:1}
+  body.edge-ui #rooms12,body.edge-ui #roomBar,body.edge-ui #roomScrubWrap{pointer-events:auto}
+  #menuBtn{opacity:.8;transition:opacity .45s ease} body.edge-ui #menuBtn,#menuBtn:hover,#menuBtn:focus-visible{opacity:1}
+  :focus-visible{outline:1px solid var(--gold);outline-offset:3px}
+  #rooms12 button:focus-visible,#roomBar button:focus-visible,#menuBtn:focus-visible{outline-offset:5px}
+
+  /* ---------- the subtitles: Cormorant Garamond, ivory, a soft shadow instead of a dark panel ---------- */
+  #subs{position:fixed;left:50%;bottom:max(14vh,120px);transform:translateX(-50%);z-index:5;width:min(44rem,86vw);text-align:center;pointer-events:none;font-family:var(--serif);font-weight:500;font-size:clamp(22px,2.1vw,33px);line-height:1.34;color:#EFE9DA;text-shadow:0 1px 2px rgba(11,13,12,.92),0 0 18px rgba(11,13,12,.68),0 0 42px rgba(11,13,12,.4);transition:bottom .5s ease}
+  #subs[data-shade="1"]{text-shadow:0 1px 3px rgba(11,13,12,.95),0 0 18px rgba(11,13,12,.78),0 0 44px rgba(11,13,12,.55)}
+  #subs[data-shade="2"]{text-shadow:0 1px 3px rgba(11,13,12,1),0 0 9px rgba(11,13,12,.85),0 0 22px rgba(11,13,12,.9),0 0 54px rgba(11,13,12,.68)}
+  #subs p{margin:0;max-width:none;font-size:inherit;line-height:inherit;color:inherit;opacity:0;transition:opacity .9s ease} #subs p+p{margin-top:.22em} #subs p.on{opacity:1} #subs p.off{transition-duration:.6s}
+  #subs.title p:first-child{font-size:1.9em;font-weight:400;letter-spacing:.01em} #subs.title p+p{font-style:italic;font-weight:400;font-size:.95em;color:#F0EADB}
+  #subs .cites{display:block;margin-top:12px;min-height:1px;pointer-events:none;opacity:0;transition:opacity .9s ease .6s} #subs .cites.on{opacity:1;pointer-events:auto}
+  .cite{background:none;border:0;border-bottom:1px solid transparent;color:rgba(224,216,198,.78);font:italic 400 15px/1.3 var(--serif);letter-spacing:.02em;margin:0 10px;padding:2px 0;cursor:pointer;text-shadow:inherit;transition:color .25s,border-color .25s}
+  .cite:hover,.cite:focus-visible{color:var(--gold);border-bottom-color:var(--gold)}
+  body.edge-ui #subs,body.proto-on #subs{bottom:calc(max(14vh,120px) + 64px)}
+  body.instant #subs,body.instant #subs p,body.instant #subs .cites{transition:none}
+  body.inroom #subs{bottom:max(17vh,140px)} body.inroom.edge-ui #subs{bottom:calc(max(17vh,140px) + 76px)}
+  /* the continuous film (1 Dec 2026): the page is as long as the film (#reel); her chapters stay in the document for Archive and for browsers without WebGL */
+  body.reel:not(.nogl) main{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} #reel{width:1px} body.nogl #reel{display:none}
+  /* subtitles sized to the picture (Ingrid: far too small): about 3.4 % of the window height, on every screen size */
+  #subs{font-size:clamp(19px,3.1vh,72px);width:min(30em,90vw);bottom:max(11vh,96px);font-weight:500;line-height:1.3}
+  /* the tag above a subtitle (2 Dec): what kind of statement it is, small, gold, quiet */
+  #subs .kick{display:block;margin-bottom:.45em;font-size:.48em;font-style:italic;font-weight:400;letter-spacing:.16em;color:#D9BD84;opacity:0;transition:opacity .9s ease;min-height:1em} #subs .kick.on{opacity:.92} body.instant #subs .kick{transition:none}
+  body.edge-ui #subs,body.proto-on #subs{bottom:calc(max(11vh,96px) + 64px)}  body[data-mode="archive"] #subs{opacity:0;pointer-events:none} #subs{transition:bottom .5s ease,opacity .4s ease}
+  #nogl{display:none;position:fixed;top:90px;left:34px;color:var(--muted);font-style:italic;z-index:9} body.nogl #nogl{display:block}
+  #boot.err{cursor:default} #boot.err span{letter-spacing:.04em;text-transform:none;max-width:34em;text-align:center;line-height:1.5;font-size:22px;padding:0 24px}
+  #archive{overflow-x:hidden} #archiveCompare{overflow-x:auto} body[data-mode="archive"] #menuBtn{visibility:hidden}
+  #archiveClose{display:none;position:fixed;top:22px;right:34px;z-index:10;background:none;border:0;border-bottom:1px solid var(--line);color:var(--muted);font:inherit;font-size:14px;letter-spacing:.34em;text-transform:uppercase;cursor:pointer;padding:2px 0 4px;text-shadow:none} body[data-mode="archive"] #archiveClose{display:block} #archiveClose:hover{color:var(--ink);border-color:var(--gold)}
+  #archive h3.sec{font-size:12px;font-weight:400;letter-spacing:.4em;text-transform:uppercase;color:var(--gold);margin:34px 0 10px}
+  #archive .chap{border-top:1px solid rgba(217,189,132,.18);padding:12px 0} #archive .chap h4{font-size:20px;font-weight:500} #archive .chap p{margin:6px 0;font-size:16px;max-width:none;color:var(--ink)} #archive .chap .src{margin-top:8px;font-size:13px} #archive .chap ul{margin:6px 0;font-size:15px} #archive .chap li{color:var(--ink)}
+  #archive .ref{margin:10px 0;font-size:15px;line-height:1.45;word-break:break-word} #archive .ref a{color:var(--gold)} #archive .ref .rn,#archive .ref .rg,#archive .ref .rt{display:block;font-size:13px;margin-top:3px;color:var(--muted)} #archive .ref .rg{color:#C9AA78} #archive .ref.inc{border-left:2px solid rgba(201,170,120,.55);padding-left:10px} #archive .ref .ev{letter-spacing:.14em;text-transform:uppercase;font-size:11px;color:var(--ink)}
+  #archive .cnt{font-size:22px;color:var(--gold);margin:6px 0} #archive h4.grp{font-size:16px;font-weight:500;margin:22px 0 4px;color:var(--ink)} #archive .cv{font-style:italic;color:var(--muted);font-size:15px;margin:6px 0;max-width:none}
+  #archiveToc{display:flex;flex-wrap:wrap;gap:4px 18px;margin:14px 0 4px} #archive button.toc{background:none;border:0;border-bottom:1px solid var(--line);color:var(--muted);font:inherit;font-size:15px;cursor:pointer;padding:1px 0;text-shadow:none} #archive button.toc:hover{color:var(--ink);border-color:var(--gold)}
+  #archive .hl{animation:hl 2.4s ease} @keyframes hl{0%,60%{background:rgba(227,201,143,.16)}100%{background:transparent}}
+  .st-ASM{color:#B9A5D6;border-color:#B9A5D6;border-style:dotted} .st-STA{color:#9FC7D8;border-color:#9FC7D8} .st-ANA{color:#9FC7D8;border-style:dashed;border-color:#9FC7D8} .st-PRE{color:var(--copper);border-color:var(--copper);border-style:dashed} .st-POL{color:var(--gold);border-style:dashed;border-color:var(--gold)} .st-MED{color:var(--muted);border-style:dotted}
+  #archive .aud{border-top:1px solid rgba(217,189,132,.18);padding:10px 0;font-size:15px} #archive .aud b{font-weight:500} #archive .aud .al{display:block;font-size:13px;color:var(--muted);margin-top:3px} #archive .aud .cls{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink)} #archive .aud .cls-X{color:#E0A07A} #archive .aud .cls-N{color:var(--muted);font-style:italic}
+  #seqList{display:flex;flex-wrap:wrap;gap:4px 16px;max-width:100%} #seqList button{font-size:17px!important;padding:1px 0!important} #seqList button small{display:inline;font-size:inherit}
+  #routeList{display:flex;flex-wrap:wrap;gap:4px 22px} #routeList button[aria-current]{color:#D9BD84}
+  #soundBtn{position:fixed;top:22px;right:110px;z-index:8;background:none;border:0;color:var(--ink);font:inherit;font-size:15px;font-style:italic;letter-spacing:.12em;padding:2px 0 4px;cursor:pointer;text-shadow:inherit;opacity:.55;transition:opacity .45s ease} #soundBtn:hover,#soundBtn:focus-visible{opacity:1} body.clean #soundBtn{opacity:0!important;pointer-events:none}
+  /* 3 Dec: the editorial Archive (src/archive_editorial.js). Overrides the earlier dense rules; no badges, no cards, subtle dividers. */
+  #archive{width:min(800px,100vw);padding:0 clamp(26px,6vw,76px) 90px;background:rgba(10,12,11,.95);font-size:18px;line-height:1.6}
+  #archive .ahead{position:sticky;top:0;height:76px;margin:0 calc(-1 * clamp(26px,6vw,76px));background:linear-gradient(rgba(10,12,11,.99) 72%,rgba(10,12,11,0));z-index:2;pointer-events:none}
+  #archive .amast{margin-top:4px} #archive .akick{font-size:12px;letter-spacing:.4em;text-transform:uppercase;color:var(--gold);margin:0 0 10px}
+  #archive h2{font-size:clamp(38px,4.4vw,52px);font-weight:400;line-height:1.05;margin:0 0 18px}
+  #archive .pnote{font-size:18px;line-height:1.6;color:var(--muted);font-style:italic;max-width:36em;margin:0 0 26px}
+  #archiveToc{display:block;margin:0 0 10px;columns:2 16em;column-gap:32px} #archive button.toc{display:block;font-size:16px;padding:3px 0;border:0;text-align:left;color:var(--muted)} #archive button.toc:hover,#archive button.toc:focus-visible{color:var(--ink)}
+  #archive h3.sec{font-size:12px;letter-spacing:.42em;margin:64px 0 18px;padding-top:18px;border-top:1px solid rgba(217,189,132,.22)}
+  #archive h3.th{font-size:28px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--ink);margin:44px 0 4px} #archive .th-i{font-style:italic;color:var(--muted);font-size:17px;margin:0 0 14px}
+  #archive details.src-e{border-top:1px solid rgba(217,189,132,.13);padding:16px 0 14px} #archive details.src-e:last-child{border-bottom:1px solid rgba(217,189,132,.13)}
+  #archive details.src-e>summary{list-style:none;cursor:pointer;display:block;position:relative;padding-right:28px} #archive details.src-e>summary::-webkit-details-marker{display:none}
+  #archive details.src-e>summary::after{content:'+';position:absolute;right:2px;top:2px;color:var(--gold);font-size:20px;line-height:1;transition:transform .3s ease} #archive details.src-e[open]>summary::after{transform:rotate(45deg)}
+  #archive details.src-e>summary:focus-visible{outline:1px solid var(--gold);outline-offset:6px}
+  #archive .st-t{display:block;font-size:21px;font-weight:500;line-height:1.3;color:var(--ink)} #archive .st-m{display:block;font-size:15px;color:var(--muted);margin-top:3px}
+  #archive .st-k{display:block;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:rgba(217,189,132,.78);margin-top:6px} #archive .st-r{display:block;font-size:17px;color:#d8d1c2;margin-top:8px;font-style:italic}
+  #archive .src-b{padding:14px 0 4px 0;margin-top:12px;border-left:1px solid rgba(217,189,132,.22);padding-left:18px}
+  #archive .src-b p{margin:0 0 12px;font-size:16px;line-height:1.55;max-width:none} #archive .aref{color:var(--ink)} #archive .aref a{color:var(--gold)}
+  #archive .src-b .lab{display:block;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:rgba(217,189,132,.78);margin-bottom:2px} #archive .alim{color:#d2c6ad} #archive .ause{font-size:13px!important;color:var(--muted);font-style:italic}
+  #archive a.src{color:var(--gold);text-decoration:none;border-bottom:1px solid rgba(217,189,132,.45)} #archive a.src:hover{border-color:var(--gold)}
+  #archive details.tech>summary{cursor:pointer;color:var(--muted);font-style:italic;font-size:16px;padding:6px 0} #archive .treg{border-top:1px solid rgba(217,189,132,.12);padding:10px 0;font-size:14px} #archive .treg b{font-weight:500;display:block} #archive .treg span{display:block;color:var(--muted);margin-top:3px}
+  #archive .st,#archive .cls{border:0!important;color:rgba(217,189,132,.78)!important;padding:0;letter-spacing:.22em} #archive .cl{font-size:17px;padding:16px 0} #archive .ar h3{font-size:24px;font-weight:400}
+  #archive .hl{animation:hl 2.4s ease}
+  #archiveClose{top:26px;right:30px;z-index:11;font-size:13px;color:var(--ink)}
+  @media (max-width:700px){#archive{font-size:17px} #archive h2{font-size:36px} #archiveToc{columns:1} #archive .ahead{height:64px}}  body.clean #subs,body.clean #seqList{opacity:0!important;pointer-events:none!important}
+  body.clean #brand,body.clean #chapter,body.clean #menuBtn,body.clean #nav,body.clean #room,body.clean main,body.clean #proto,body.clean #hint,body.clean #archive,body.clean #rooms12,body.clean #toast{opacity:0!important;pointer-events:none!important}
+  @media (max-width:760px){#brand,#chapter{left:18px}#menuBtn{right:18px}#nav{display:none}#proto{max-width:70vw;left:18px}section{padding:12vh 6vw}#subs{width:90vw;bottom:max(12vh,110px);font-size:clamp(17px,4.7vw,23px)!important;line-height:1.32}}
+  @media (prefers-reduced-motion:reduce){.card{transition:none;opacity:1;transform:none;filter:none}html{scroll-behavior:auto}#subs p,#subs .cites{transition:opacity .2s}#archive .hl{animation:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/jsm/"}}</script>
+</head>
+<body>
+<div id="boot"><span>Laster havet</span></div>
+<script>
+  // If the page is opened as a file, or the scene does not start within 30 s, say so instead of showing "Laster havet" for ever.
+  (function () {
+    var b = document.getElementById('boot'); if (!b) return;
+    function fail(msg) { b.className = 'err'; b.innerHTML = '<span></span>'; b.firstChild.textContent = msg; }
+    if (location.protocol === 'file:') { fail('Siden må åpnes fra en lokal server. Dobbeltklikk START_HER.cmd i mappen CIRCULAR_COMPUTE_NORWAY.'); return; }
+    setTimeout(function () { if (!b.classList.contains('gone')) fail('Scenen ble ikke ferdig lastet. Last siden på nytt. Hvis det ikke hjelper: åpne den med START_HER.cmd, og sjekk at nettleseren har WebGL.'); }, 60000);   // longer than the 45 s shader precompile limit in main.js
+  })();
+</script>
+<div id="perf"></div>
+<div id="nogl">WebGL er ikke tilgjengelig i denne nettleseren. Tekstene under er uendret.</div>
+<div id="progress"></div>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="brand">Circular Compute Norway</div>
+<div id="chapter">Nordsjøen</div>
+<button id="soundBtn" type="button" aria-pressed="false" title="Lyd (S)">Lyd av</button>
+<button id="menuBtn" aria-expanded="false">Meny</button>
+<nav id="nav" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></nav>
+<nav id="rooms12" aria-label="De tolv rommene"><span class="lbl">Rommene · fra fortid til fremtid</span><div class="track"></div></nav>
+<div id="toast" role="status"></div>
+<div id="hint">Scroll</div>
+<div id="proto">Forskningsformidlende prototype, ikke en validert ingeniørsimulering.</div>
+<div id="subs" role="status" aria-live="polite" aria-atomic="true"><span class="kick"></span><p></p><p></p><p></p><span class="cites"></span></div>
+
+<div id="menu" role="dialog" aria-label="Meny">
+  <h3>Hopp til</h3>
+  <div id="seqList"></div>
+  <h3>Versjon</h3>
+  <div id="routeList"><button type="button" data-route="pitch">Pitch<small>omkring 7 minutter</small></button> <button type="button" data-route="full">Hele dokumentaren<small>omkring 16,5 minutter</small></button></div>
+  <h3>Kilder</h3>
+  <button id="archiveBtn" type="button">Archive<small>Tekster, kilder, forutsetninger og kildegjennomgang</small></button>
+  <p class="note">Tastene: A åpner Archive, M denne menyen, N viser navigasjonen, H skjuler alt, pil venstre og høyre hopper mellom sekvensene, Esc lukker. Du kan også føre pekeren til kanten av skjermen, eller trykke øverst eller nederst på en berøringsskjerm.</p>
+</div>
+<button id="archiveClose" type="button">Lukk</button>
+<aside id="archive" hidden aria-label="Kildearkiv">
+  <div class="ahead" aria-hidden="true"></div>
+  <header class="amast"><p class="akick">Circular Compute Norway</p><h2>Kildearkivet</h2>
+  <p class="pnote">Forskningen, regelverket og de industrielle prosjektene bak reisen. Hver kilde er gruppert etter tema; åpne en oppføring for hele referansen, hva kilden dokumenterer og hvor den har begrensninger. Prosjektets egne forutsetninger står for seg selv, atskilt fra kildene.</p></header>
+  <nav id="archiveToc" aria-label="Innhold i kildearkivet"></nav>
+  <h3 class="sec" id="sec-refs">Kildene</h3><div id="archiveRefs"></div>
+  <h3 class="sec" id="sec-rooms">Påstandene i rommene</h3><div id="archiveBody"></div>
+  <h3 class="sec" id="sec-assume">Prosjektets forutsetninger</h3><div id="archiveAssume"></div>
+  <h3 class="sec" id="sec-compare">Sammenligning, rom 06</h3><div id="archiveCompare"></div>
+  <h3 class="sec" id="sec-seq">Fortellingen</h3><div id="archiveSeq"></div><h4 class="grp" id="sec-chapters">Kapitteltekstene på siden</h4><div id="archiveChapters"></div>
+  <h3 class="sec" id="sec-tech">Teknisk forskningsregister</h3>
+  <details class="tech"><summary>Kildegjennomgang, uåpnede spor, tegnforklaring og hentingslogg</summary>
+    <h4 class="grp" id="sec-key">Tegnforklaring</h4><ul id="archiveLegend"></ul><div id="archiveKey"></div>
+    <h4 class="grp" id="sec-audit">Kildegjennomgang 30. november 2026</h4><div id="archiveAudit"></div>
+    <h4 class="grp" id="sec-leads">Uåpnede forskningsspor</h4><div id="archiveLeads"></div>
+    <h4 class="grp" id="sec-techlog">Hentingslogg per kilde</h4><div id="archiveTech"></div>
+  </details>
+</aside>
+<div id="room" hidden>
+  <div id="roomBar"><button id="roomBack">← Tilbake til reisen</button><span id="roomStep"><button id="roomPrev" aria-label="Forrige rom">←</button><span id="roomName"></span><button id="roomNext" aria-label="Neste rom">→</button></span></div>
+  <div id="roomScrubWrap"><span>Rull eller dra</span><input type="range" id="roomScrub" min="0" max="1000" value="0" aria-label="Posisjon i rommet"></div>
+</div>
+<div class="lab" id="lab-dc">Varmeveksler · illustrasjon</div>
+<div class="lab" id="lab-fish">Mulig varmemottaker</div>
+
+<main>
+  <!-- 0 · Åpning -->
+  <section data-ch="Nordsjøen" data-scene="0">
+    <div class="card on">
+      <div class="kicker">Pitch til Energidepartementet og Nærings- og fiskeridepartementet</div>
+      <h1>[Tittel]</h1>
+      <div class="yours">[Din åpning: kroken. Hvem er du, og hvorfor skal departementet lese videre?]</div>
+    </div>
+  </section>
+
+  <!-- 1 · Etterspørselen -->
+  <section class="right" data-ch="Etterspørselen" data-scene="1">
+    <div class="card hot">
+      <div class="kicker">Problemet</div>
+      <div class="big"><span data-count="3.2" data-dec="1">0</span> TWh</div>
+      <p>Strømforbruket til norske datasentre i 2025. Det er om lag 2,3 prosent av samlet norsk forbruk, og forbruket er firedoblet på tre år.</p>
+      <p>Per midten av 2026 var det 87 aktive datasentre i Norge.</p>
+      <div class="yours">[Din tekst om problemet, slik departementet selv ville beskrevet det.]</div>
+      <div class="src">Kilde: Regjeringen, «Ny rapport: Økonomiske sider ved datasenternæringen», 29.10.2026 (Menon Economics, «Økonomiske aspekter ved den norske datasenternæringen», Menon-publikasjon nr. 129, 2026). <a href="https://www.regjeringen.no/id3186921/">regjeringen.no</a></div>
+    </div>
+  </section>
+
+  <!-- 2 · Plattformene -->
+  <section data-ch="Plattformene" data-scene="2">
+    <div class="card">
+      <div class="kicker">Det som står igjen i havet</div>
+      <h2>Heimdal og Valhall</h2>
+      <ul class="timeline">
+        <li><b>1985</b>Heimdal-plattformen installeres av Heerema.</li>
+        <li><b>2019</b>Valhall QP: boligdekket fjernes.</li>
+        <li><b>2021</b>Valhall QP: stålunderstellet fjernes.</li>
+        <li><b>2023</b>Produksjonen mot Heimdal stanser 6. september. Plattformen avbemannes i desember.</li>
+        <li><b>2025</b>Equinor rapporterer at dekk, bro og stålunderstell på Heimdal er fjernet.</li>
+        <li><b>2028</b>Planlagt fjerning av plattformene fullført (SNL).</li>
+      </ul>
+      <p>Valhall-feltet er fortsatt i produksjon. Det er de opprinnelige plattformene som fjernes: feltet ble bygd ut med boligplattform (QP), boreplattform (DP) og prosess- og kompresjonsplattform (PCP), og produksjonen startet i 1982. Ifølge Norsk Petroleum skal avviklingen av QP, PCP og DP være ferdig innen utgangen av 2026.</p>
+      <div class="yours">[Din vinkel: hva betyr det at plattformene forsvinner mens du pitcher? Bruk det, eller velg andre innretninger.]</div>
+      <div class="src">Kilder: Equinor 2021; Offshore Norge, årsrapport Heimdal 2025; Store norske leksikon, «Heimdal: petroleumsfelt»; Allseas, «Valhall QP platform removal»; Norsk Petroleum, «Valhall».</div>
+    </div>
+  </section>
+
+  <!-- 3 · Havet som kjøler -->
+  <section class="right" data-ch="Havet som kjøler" data-scene="3">
+    <div class="card">
+      <div class="kicker">Løsningen</div>
+      <div class="big">1/<span data-count="8">0</span></div>
+      <p>Serverne i Microsofts undervannsdatasenter Natick Northern Isles hadde en feilrate på én åttendedel av kontrollgruppen på land. Testen sto på bunnen av Nordsjøen ved Orknøy og ble hentet opp i 2020.</p>
+      <p>Microsoft har likevel ingen aktive undervannsdatasentre i dag.</p>
+      <div class="yours">[Din tekst om løsningen. Her kan kjølekoden din komme inn.]</div>
+      <div class="src">Kilder: Microsoft Research, «Project Natick»; Windows Central, «Microsoft waves goodbye to underwater data centers».</div>
+    </div>
+  </section>
+
+  <!-- 4 · Varmen -->
+  <section data-ch="Varmen" data-scene="4">
+    <div class="card hot">
+      <div class="kicker">Sirkulær bruk</div>
+      <div class="big"><span data-count="800">0</span> m</div>
+      <p>Avstanden mellom Green Mountains datasenter og Hima Seafoods ørretanlegg på Rjukan. Spillvarmen varmer opp vannet til fisken, og avkjølt vann kan gå tilbake til datasenteret. Anlegget kom i drift høsten 2025 og kan utvides til 8 MW.</p>
+      <p>Teknisk Ukeblad har likevel pekt på at gratis spillvarme ikke nødvendigvis lønner seg.</p>
+      <div class="yours">[Din tekst: hvem på eller ved sokkelen kunne brukt varmen?]</div>
+      <div class="src">Kilder: Green Mountain, pressemelding 4.2.2026; Datacenter Forum; Teknisk Ukeblad, «Får gratis spillvarme fra datasenteret: Lønner seg likevel ikke».</div>
+    </div>
+  </section>
+
+  <!-- 5 · Havmiljøet -->
+  <section class="right" data-ch="Havmiljøet" data-scene="5">
+    <div class="card">
+      <div class="kicker">Innvendingen</div>
+      <h2>Hva skjer med livet rundt?</h2>
+      <p>Ifølge en upublisert preprint (arXiv 2026, ikke fagfellevurdert) ligger varmt vann fra sjøkjøling «typically» 3 til 5 °C over omgivelsene. Preprinten oppgir verken måling, modell eller kilde for tallet, og kaller samme utslipp ubetydelig på åpent hav. Tallet beskriver ikke dette prosjektets pilot.</p>
+      <p>En forsker ved Plymouth Marine Laboratory peker på at varmen kan påvirke arter som ikke kan flytte seg. Konsekvensutredninger for undervannsdatasentre ser i dag mest på byggefasen.</p>
+      <div class="yours">[Din tekst: hvordan møter du innvendingen?]</div>
+      <div class="src">Kilder: Chin, Zhang og Venkateshkumar, «Computing at Sea», arXiv 2609.12511 (preprint, ikke fagfellevurdert, kapittel V); Dialogue Earth / Eco-Business, «Concerns raised as data centres go underwater in China».</div>
+    </div>
+  </section>
+
+  <!-- 6 · Loven -->
+  <section data-ch="Loven" data-scene="6">
+    <div class="card">
+      <div class="kicker">Rammene</div>
+      <h2>OSPAR 98/3</h2>
+      <p>Ombruk, resirkulering eller endelig disponering på land er generelt foretrukket når innretninger tas ut av bruk. Å etterlate dem helt eller delvis i havet er forbudt, med unntak etter søknad.</p>
+      <p>OSPAR-konvensjonens vedlegg III, artikkel 8: å plassere en utrangert innretning i havet for et annet formål krever tillatelse fra nasjonal myndighet, etter kriterier fra OSPAR-kommisjonen.</p>
+      <div class="yours">[Din tekst: hva ber du myndighetene avklare?]</div>
+      <div class="src">Kilder: OSPAR Decision 98/3 (1998); OSPAR-konvensjonen, vedlegg III. Les artikkelteksten selv før sitering.</div>
+    </div>
+  </section>
+
+  <!-- 7 · Kairos -->
+  <section class="right" data-ch="Hvorfor nå" data-scene="7">
+    <div class="card hot">
+      <div class="kicker">Kairos</div>
+      <div class="big"><span data-count="9">0</span>.11</div>
+      <p>9. november 2026 varslet regjeringen at den tar sikte på å innføre en konsesjonsordning for eksisterende og framtidige datasentre.</p>
+      <p>Samtidig er det lagt fram andre planer i Nordsjøen. I juli 2026 ble et gassdrevet offshore datasenter fra Orcadian Energy på britisk sokkel lagt fram (foreslått kapasitet 200 MW), men i oktober avsluttet Orcadian avtalen med en ikke navngitt amerikansk operatør. Aikido har varslet en test av datasenter i vindturbiner utenfor Norge, en prototype på 100 kW. Dette er forslag og planlagte demonstrasjoner, ikke anlegg i drift.</p>
+      <div class="yours">[Din tekst: hvorfor er dette rett tid, og hvorfor er dere de rette?]</div>
+      <div class="src">Kilder: Regjeringen, pressemelding 9.11.2026; DatacenterDynamics om Orcadian (juli og oktober 2026); TechRadar og TechSpot om Aikido (sekundærkilder).</div>
+    </div>
+  </section>
+
+  <!-- 8 · Oppfordringen -->
+  <section data-ch="Oppfordringen" data-scene="8">
+    <div class="card on" style="border-color:var(--mark)">
+      <div class="kicker">Call to action</div>
+      <p class="ask yours" style="font-style:normal">[Din konkrete oppfordring til departementene.]</p>
+      <div class="src">[Kontakt · navn · selskap]</div>
+    </div>
+  </section>
+</main>
+<div id="reel" aria-hidden="true"></div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
