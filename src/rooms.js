@@ -39,7 +39,7 @@ export function createRooms(scene, core, P, sea) {
   // Rooms 06 and 10 are built at start. The others are built when first asked for (a room that is not marked built in knowledge.js is reachable only for tests and stills),
   // so unseen rooms cost nothing at start-up.
   const FACTORIES = { 13: () => buildConstruction(scene, P), 12: () => buildRoom12(scene, sea), 6: () => buildRoom06(scene, P, sea), 10: () => buildRoom10(scene, sea), 11: () => buildRoom11(scene), 5: () => buildRoom05(scene), ...Object.fromEntries(Object.entries({ ...LAND_ROOMS, ...HYDRO_ROOMS, ...FUTURE_ROOMS }).map(([id, f]) => [id, () => f(scene)])) };
-  const EAGER = [6, 10], mods = {}, tracks = {};
+  const EAGER = typeof location !== 'undefined' && new URLSearchParams(location.search).has('manual') ? [] : [6, 10], mods = {}, tracks = {};
   function ensure(id) {
     if (mods[id]) return mods[id];
     const make = FACTORIES[id]; if (!make) return null;

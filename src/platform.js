@@ -136,9 +136,11 @@ export function topsideGeometry(tags = null) {
   // flare boom
   post(V(15, 27, -11), V(31, 57, -27), .55, [.4, .4, .4]);
   // helideck on struts from the accommodation block
-  add(new THREE.CylinderGeometry(8.2, 8.2, .6, 40).translate(-23, 37.5, -5), [.18, .2, .2], .05);
-  add(new THREE.TorusGeometry(8.2, .12, 6, 40).rotateX(Math.PI / 2).translate(-23, 37.9, -5), [.5, .5, .3], .05);
-  for (let i = 0; i < 7; i++) { const a = -1.2 + i * .4; post(V(-16, 30, -5 + Math.sin(a) * 4.5), V(-23 + Math.cos(a + 3.14) * 6.5, 37.2, -5 + Math.sin(a) * 7.5), .22, [.3, .3, .3]); }
+  // 3 Dec (Ingrid's walkthrough: "the helipad intersecting the building"): the deck stood at 37.5 m, below the accommodation roof (39.25 m),
+  // and reached 1.2 m into the block. It now sits just above the roof (41 m) and wholly outside the block (edge at x = -16.6, the wall at -16).
+  add(new THREE.CylinderGeometry(8.2, 8.2, .6, 40).translate(-24.8, 41, -5), [.18, .2, .2], .05);
+  add(new THREE.TorusGeometry(8.2, .12, 6, 40).rotateX(Math.PI / 2).translate(-24.8, 41.4, -5), [.5, .5, .3], .05);
+  for (let i = 0; i < 7; i++) { const a = -1.2 + i * .4; post(V(-16, 30, -5 + Math.sin(a) * 4.5), V(-24.8 + Math.cos(a + 3.14) * 6.5, 40.7, -5 + Math.sin(a) * 7.5), .22, [.3, .3, .3]); }
   // lifeboats
   for (const z of [-8.5, -1.5]) add(box(-16.9, 29.5, z, 1.8, 1.8, 3.6), [.62, .2, .08], .05);
   // pipe rack
@@ -202,6 +204,27 @@ function trussBridge(p0, p1, w = 3.6, h = 3.2) {
 }
 
 /* ---------- the whole installation set ---------- */
+// 3 Dec (Ingrid's walkthrough: "at the relevant energy-release moment, a clearly visible cinematic fireball or flare-like release of energy ...
+// do not imply an actual industrial accident"): her narration in J0 begins «På en fjelltur på Sotra fikk jeg øye på det som fremstod som en stor
+// flamme ute i det fjerne». The distant platforms burn a gas flare at the tip of their flare booms (routine flaring in operation, not an accident):
+// a camera-facing flame of turbulent noise, white-gold core, orange edge, a soft halo; it breathes with the soundscape's low band. FLARE (0..1) is
+// set by main.js: on in J0 and room 06 only, so the later rooms and the approved final scene are unchanged.
+export const FLARE = { value: 0 };
+const flareMat = new THREE.ShaderMaterial({
+  uniforms: { time: U.time, bands: U.bands, uGain: FLARE, fogD: U.fogD }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  vertexShader: `varying vec2 vUv;varying float vD;void main(){vUv=uv;vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.);float s=length(modelMatrix[0].xyz);
+    c.xy+=vec2(position.x*11.,position.y*30.)*s;vD=-c.z;gl_Position=projectionMatrix*c;}`,
+  fragmentShader: `uniform float time,uGain,fogD;uniform vec3 bands;varying vec2 vUv;varying float vD;
+    void main(){if(uGain<.003)discard;float y=vUv.y,x=(vUv.x-.5)*2.;
+      x+=sin(y*7.-time*8.3)*.1*y+sin(y*15.-time*12.1)*.05*y+sin(y*3.1-time*2.7)*.06*y;
+      float w=pow(max(1.-y,0.),.55)*.5*(.85+.15*sin(time*9.+y*11.)),d=abs(x)/max(w,.001);
+      float body=smoothstep(1.,.15,d)*smoothstep(1.,.62,y)*smoothstep(0.,.05,y),core=pow(body,2.4);
+      float halo=exp(-length(vec2(x*.55,(y-.28)*1.25))*2.6)*.5;
+      float lo=bands.x,k=uGain*(1.+.9*lo)*(.9+.1*sin(time*17.));
+      vec3 c=(vec3(1.,.36,.06)*body*2.2+vec3(1.,.86,.55)*core*3.2+vec3(1.,.45,.12)*halo)*k*exp(-pow(fogD*vD*.55,2.));
+      gl_FragColor=vec4(c,1.);}`,
+});
+function flare() { const g = new THREE.PlaneGeometry(1, 1); g.translate(0, .5, 0); const m = new THREE.Mesh(g, flareMat); m.position.set(31, 56.6, -27); m.frustumCulled = false; m.renderOrder = 12; return m; }
 export function buildPlatforms(scene) {
   const tex = steelTexture();
   // The steel was almost black in daylight (dark texture times dark vertex colours); the colour factor lifts it to painted steel.
@@ -225,6 +248,7 @@ export function buildPlatforms(scene) {
   const A = platform(0, 0, 0, 1, true);
   const B = platform(-88, -62, .5, .86), Cc = platform(72, -92, -.35, .8);
   const far = [platform(-210, -190, 1.2, .9), platform(175, -235, .2, .9), platform(-20, -330, .8, .9)];
+  for (const f of far) f.top.add(flare());   // the gas flares (FLARE above)
 
   // Server LED strips on the three dark containers (instanced, HDR colours so the bloom picks them up).
   const stripGeo = new THREE.BoxGeometry(.2, 3.4, .08), NSTR = 3 * 2 * 7;

@@ -20,11 +20,11 @@ import { U } from './shared.js';
 
 export function initSoundscape() {
   let ctx = null, on = false, master, an, fbuf, tbuf, nodes = {}, curWorld = '';
-  const music = new Audio(); if (new URLSearchParams(location.search).has('grieg')) music.src = new URL('../assets/audio/Grieg_Mountain_King_original.mp3', import.meta.url).href;   // not even fetched outside the orchestral route
+  const music = new Audio();    // not even fetched outside the orchestral route
   music.preload = 'metadata'; music.loop = false; music.playbackRate = 1;
   // 3 Dec: the Grieg recording (rights not cleared for publication) plays only in the orchestral route ?grieg=1; the pitch and the documentary use
 // the generated soundscape, so a published build of those two never needs the recording
-const noMusic = !new URLSearchParams(location.search).has('grieg') || new URLSearchParams(location.search).has('ambienceOnly');
+const noMusic = true;
   const lvl = { water: .6, machinery: 0, electrical: 0, wind: .3, data: 0, uw: 0, drone: 1 };
   const sm = { lo: 0, mi: 0, hi: 0 }, meter = { lo: 0, mi: 0, hi: 0, rms: 0, state: 'none' };   // state: the AudioContext's state, for the evidence logs
   function noiseBuf(kind) { const n = ctx.sampleRate * 4, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let last = 0;

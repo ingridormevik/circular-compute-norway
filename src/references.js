@@ -107,7 +107,8 @@ export const REFS = {
     author: 'Gates, Andrew R., Tammy Horton, Amanda Serpell-Stevens, Chester Chandler, Laura J. Grange, Katleen Robert, Alexander Bevan og Daniel O. B. Jones',
     year: '2019', title: 'Ecological Role of an Offshore Industry Artificial Structure', journal: 'Frontiers in Marine Science', vol: '6', pages: '675',
     url: 'https://doi.org/10.3389/fmars.2019.00675',
-    note: 'Fagfellevurdert. Gjelder en liten beskyttelseskonstruksjon over et brønnhode, ikke en plattform.',
+    note: 'Fagfellevurdert. En beskyttelseskonstruksjon på 3,6 × 3,6 m ble undersøkt etter 860 dager på 147 m dyp vest for Shetland. Hydroidedekningen var i snitt 44,2 % på øvre paneler og 15,9 % på nedre paneler (Gates mfl. 2019, tabell 5).',
+    limit: 'Studien gjelder en liten konstruksjon. Artikkelen etablerer ikke en årsakssammenheng mellom konstruksjonen og fiskemengden. Virkningene av en hel plattform med kjøling og varme besvares ikke av studien.',
   },
   MARCHETTI: {
     type: 'article', evid: 'FOR', role: 'primary', bib: 'verified', opened: true, use: ['archive'], text: 'Marchetti, Corvaro og Rossi 2025',

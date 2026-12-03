@@ -49,6 +49,24 @@ ROCK.onBeforeCompile = s => {
     diffuseColor.rgb *= (.8 + .2 * st) * (.86 + .28 * gr);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.3, .32, .22), li * .4);`);
 };
+// 3 Dec (Ingrid's walkthrough: "the mountain entrance and cave are particularly unconvincing; the tunnel needs substantially better rock"): room 07
+// only (the hall in room 08 is approved and keeps ROCK). Smooth shading over a much finer mesh, and a two-scale bump from world-space noise, so the
+// face reads as fractured, weathered rock instead of facets; the same strata, grain and lichen as ROCK.
+const ROCK7 = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, metalness: 0, side: THREE.DoubleSide });
+ROCK7.onBeforeCompile = s => {
+  s.vertexShader = 'varying vec3 vWP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
+  s.fragmentShader = 'varying vec3 vWP;\n' + NOISE + '\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    float st = .5 + .5 * sin(vWP.y * 1.7 + fbm(vWP.xz * .08) * 6.);
+    float gr = fbm(vWP.xz * .9 + vWP.y * .7);
+    float li = smoothstep(.62, .8, fbm(vWP.xz * .35 + vWP.y * .2 + 7.)) * smoothstep(.2, .7, abs(normalize(cross(dFdx(vWP), dFdy(vWP))).y));
+    diffuseColor.rgb *= (.78 + .22 * st) * (.82 + .36 * gr);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.3, .32, .22), li * .4);`)
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    { float hb = fbm(vWP.xz * .45 + vWP.y * .38) * .7 + fbm(vWP.zy * 2.1 + vWP.x * 1.3) * .3;
+      vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
+      vec3 grad = sign(det) * (dFdx(hb) * r1 + dFdy(hb) * r2) * .24; normal = normalize(abs(det) * normal - grad); }`);
+};
+ROCK7.customProgramCacheKey = () => 'ccn-rock7';
 function rockColour(g, k = 1) {
   const p = g.attributes.position, c = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = vn3(x * .15, y * .2, z * .15), o = vn3(x * .03, y * .05, z * .03);
@@ -56,15 +74,15 @@ function rockColour(g, k = 1) {
   g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
 }
 // a horseshoe tunnel or hall along -x from x0 to x1, floor at y0: two rough walls, a rough vault, a concrete floor
-function cavern(x0, x1, y0, r, wallH, z0) {
-  const L = x0 - x1, grp = new THREE.Group(), nx = Math.max(6, Math.round(L / 2.5));
-  const vault = new THREE.PlaneGeometry(L, Math.PI * r, nx, 24), q = vault.attributes.position;
-  for (let i = 0; i < q.count; i++) { const x = q.getX(i), a = (q.getY(i) / (Math.PI * r) + .5) * Math.PI, d = 1 + .07 * (vn3(x * .25, a * 3, 1) - .5) + .035 * (vn3(x * 1.1, a * 9, 2) - .5);
+function cavern(x0, x1, y0, r, wallH, z0, mat = ROCK, det = 1) {
+  const L = x0 - x1, grp = new THREE.Group(), nx = Math.max(6, Math.round(L / 2.5 * det));
+  const vault = new THREE.PlaneGeometry(L, Math.PI * r, nx, Math.round(24 * det)), q = vault.attributes.position;
+  for (let i = 0; i < q.count; i++) { const x = q.getX(i), a = (q.getY(i) / (Math.PI * r) + .5) * Math.PI, d = 1 + .07 * (vn3(x * .25, a * 3, 1) - .5) + .035 * (vn3(x * 1.1, a * 9, 2) - .5) + (det > 1 ? .03 * (vn3(x * 3.1, a * 26, 3) - .5) : 0);
     q.setXYZ(i, x1 + L / 2 + x, y0 + wallH + Math.sin(a) * r * d, z0 + Math.cos(a) * r * d); }
-  rockColour(vault); vault.computeVertexNormals(); grp.add(new THREE.Mesh(vault, ROCK));
-  for (const s of [-1, 1]) { const w = new THREE.PlaneGeometry(L, wallH, nx, 3), p = w.attributes.position;
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setXYZ(i, x1 + L / 2 + x, y0 + wallH / 2 + y, z0 + s * r * (1 + .05 * (vn3(x * .3, y * .3, s) - .5))); }
-    rockColour(w); w.computeVertexNormals(); grp.add(new THREE.Mesh(w, ROCK)); }
+  rockColour(vault); vault.computeVertexNormals(); grp.add(new THREE.Mesh(vault, mat));
+  for (const s of [-1, 1]) { const w = new THREE.PlaneGeometry(L, wallH, nx, Math.round(3 * det * 2) || 3), p = w.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setXYZ(i, x1 + L / 2 + x, y0 + wallH / 2 + y, z0 + s * r * (1 + .05 * (vn3(x * .3, y * .3, s) - .5) + (det > 1 ? .025 * (vn3(x * 2.7, y * 2.9, s + 4) - .5) : 0))); }
+    rockColour(w); w.computeVertexNormals(); grp.add(new THREE.Mesh(w, mat)); }
   grp.add(box(L, .3, r * 2, CONC, x1 + L / 2, y0 - .15, z0));
   return grp;
 }
@@ -77,20 +95,27 @@ export function buildRoom07(scene) {
   land(scene); seed(707);
   const group = new THREE.Group(); group.position.copy(LAND); group.visible = false; scene.add(group);
   // the rock face at the back of the pit: an arc of benches (an old mine is worked in steps), with the portal cut into its foot
-  { const NA = 70, NY = 26, P = [], I = [], hole = (a, y) => Math.abs(a) < .1 && y < FY + 11.5;
-    for (let j = 0; j <= NY; j++) for (let i = 0; i <= NA; i++) { const a = lerp(-1.25, 1.25, i / NA), y = FY + j / NY * 56, bench = Math.floor((y - FY) / 9) * 2.4, n = 2.2 * vn3(a * 6, y * .2, 1) + .8 * vn3(a * 30, y, 2);
+  { const NA = 175, NY = 66, P = [], I = [], hole = (a, y) => Math.abs(a) < .1 && y < FY + 11.5;   // 3 Dec: 2.5 x finer (was 70 x 26), one more octave of fracture
+    for (let j = 0; j <= NY; j++) for (let i = 0; i <= NA; i++) { const a = lerp(-1.25, 1.25, i / NA), y = FY + j / NY * 56, bench = (y - FY) / 9 * 2.4, n = 2.2 * vn3(a * 6, y * .2, 1) + .8 * vn3(a * 30, y, 2) + .45 * vn3(a * 95, y * 3.1, 3);
       P.push(QX - Math.cos(a) * (58 + bench + n), y, QZ + Math.sin(a) * (52 + bench + n)); }
     for (let j = 0; j < NY; j++) for (let i = 0; i < NA; i++) { const a = lerp(-1.25, 1.25, (i + .5) / NA), y = FY + (j + .5) / NY * 56; if (hole(a, y)) continue; const k = j * (NA + 1) + i; I.push(k, k + 1, k + NA + 1, k + 1, k + NA + 2, k + NA + 1); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); rockColour(g, 1.1); g.computeVertexNormals(); group.add(new THREE.Mesh(g, ROCK)); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); rockColour(g, 1.1); g.computeVertexNormals(); group.add(new THREE.Mesh(g, ROCK7)); }
   // the portal: a concrete arch frame with wing walls
   { const s = new THREE.Shape(); s.moveTo(-7, 0); s.lineTo(-7, 11); s.lineTo(7, 11); s.lineTo(7, 0); s.lineTo(4.3, 0); s.lineTo(4.3, 5); s.absarc(0, 5, 4.3, 0, Math.PI, false); s.lineTo(-4.3, 0); s.closePath();
     const g = new THREE.ExtrudeGeometry(s, { depth: 1.4, bevelEnabled: false, curveSegments: 24 }); g.rotateY(-Math.PI / 2); const pm = new THREE.Mesh(g, CONC); pm.position.set(PORTAL_X + .7, FY, QZ); group.add(pm);
     for (const sz of [-1, 1]) { const w = box(12, 6, .8, CONC, PORTAL_X + 6, FY + 3, QZ + sz * 7.4); w.rotation.y = sz * .25; group.add(w); } }
   // the tunnel, its lamps and the cables on its wall (Hagen's cables, the gold pulse is the power)
-  group.add(cavern(PORTAL_X + .2, TUN_END, FY, 4.3, 3.2, QZ));
+  group.add(cavern(PORTAL_X + .2, TUN_END, FY, 4.3, 3.2, QZ, ROCK7, 2.6));
   const lamps = []; for (let x = PORTAL_X - 4; x > TUN_END; x -= 6) lamps.push({ p: [x, FY + 7.3, QZ], s: .5, c: [1, .82, .55] });
   group.add(beadPoints(lamps, beadMaterial({ base: 1.4 })));
   group.add(laidCables([0, 1, 2, 3].map(i => ({ pts: [V(TUN_END - 2, FY + 4.6 - i * .22, QZ + 3.9), V(PORTAL_X - 2, FY + 4.6 - i * .22, QZ + 3.9), V(PORTAL_X + 6, FY + .3, QZ + 5.5 + i * .3), V(QX + 10, FY + .3, QZ + 40), V(QX + 30, FY + 6, QZ + 70)], r: .07, col: [1, 0, 5, 1][i] })), { seed: 71, thread: 'gold' }));
+  // 3 Dec (Ingrid: "reuse the actual systems responsible for [the final scene's] aesthetic"): Hagen's roots, cables and gold threads from room 12,
+  // where the old mine meets its new use: draped over the portal frame outside the opening (|z| > 4.8, the arch is 4.3), and along the tunnel walls
+  // (z = 3.3 to 3.6, growing towards the wall; the camera runs down the middle)
+  { const starts = []; for (const sz of [-1, 1]) for (let k = 0; k < 3; k++) starts.push({ p: V(PORTAL_X + 1.6, FY + 10.7 - k * .5, QZ + sz * (4.9 + k * .8)), dir: V(.5, -.55, sz * .25) });
+    group.add(rootBundle({ starts, seed: 7070, roots: 16, len: [3, 8], r0: [.05, .13], cables: 8, threads: .7, down: .2 }).group);
+    for (let x = PORTAL_X - 10, i = 0; x > TUN_END + 6; x -= 17, i++) { const sz = i % 2 ? 1 : -1;
+      group.add(rootBundle({ starts: [{ p: V(x, FY + 7.2, QZ + sz * 3.3), dir: V(-.3, -.5, sz * .4) }, { p: V(x - 1.5, FY + 6.8, QZ + sz * 3.6), dir: V(.3, -.6, sz * .3) }], seed: 7100 + i, roots: 6, len: [2, 5], r0: [.03, .08], cables: 4, threads: .7, down: .25 }).group); } }
   // seawater from the fjord to the hall and back: two pipes along the pit floor, down into the water
   const shore = shoreX(QZ, -1);
   const run = s => [V(HALL0 - 6, FY + 1, QZ - 2.6 + s * .9), V(PORTAL_X - 3, FY + 1, QZ - 2.6 + s * .9), V(PORTAL_X + 12, FY + .9, QZ - 5 + s * 1.2), V(QX + 40, FY + .9, QZ - 8 + s * 1.2), V(shore + 6, 1.6, QZ - 10 + s * 1.2), V(shore + 40, -6, QZ - 12 + s * 1.2), V(shore + 90, -22, QZ - 16 + s * 1.2)];
@@ -103,7 +128,7 @@ export function buildRoom07(scene) {
   // the transformer yard: power from the grid into the mountain
   for (let k = 0; k < 2; k++) { const x = QX + 10 + k * 9, z = QZ + 38; group.add(box(3.4, 3, 2.6, STEEL, x, FY + 1.5, z)); for (let f = 0; f < 9; f++) group.add(box(.06, 2.4, 1.4, STEEL, x - 1.9, FY + 1.6, z - 1.2 + f * .3)); for (let b = 0; b < 3; b++) { const ins = insulator(4); ins.position.set(x - .9 + b * .9, FY + 3, z); group.add(ins); } }
   const tmp = V();
-  function update(t) { show(scene, true); for (const f of flows) { const pa = f.b.geometry.attributes.position; for (let i = 0; i < NF; i++) { f.c.getPointAt(((i / NF + t * .05 * f.dir) % 1 + 1) % 1, tmp); pa.setXYZ(i, tmp.x, tmp.y, tmp.z); } pa.needsUpdate = true; } }
+  function update(t, rp) { show(scene, rp < .83); for (const f of flows) { const pa = f.b.geometry.attributes.position; for (let i = 0; i < NF; i++) { f.c.getPointAt(((i / NF + t * .05 * f.dir) % 1 + 1) % 1, tmp); pa.setXYZ(i, tmp.x, tmp.y, tmp.z); } pa.needsUpdate = true; } }
   const KEYS = keys([
     [0.00, [QX + 160, 34, QZ + 90], [QX - 20, 14, QZ], 42], [0.28, [QX + 85, 15, QZ + 30], [QX - 40, 8, QZ - 4], 42], [0.52, [QX + 25, 7, QZ + 12], [PORTAL_X, 7, QZ], 44],
     [0.76, [PORTAL_X + 14, 5.4, QZ + 1.5], [PORTAL_X - 10, 5.6, QZ], 50], [1.00, [PORTAL_X - 30, 5.2, QZ], [TUN_END - 10, 5.2, QZ], 56],

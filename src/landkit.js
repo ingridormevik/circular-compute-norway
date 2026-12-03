@@ -24,7 +24,7 @@ export function landH(x, z) {
 export const QUARRY = { x: -178, z: -290, r: 62, floor: 3 };
 function quarry(x, z, h) {
   // an ellipse, stretched toward the shore so the pit opens onto the fjord; nothing outside it changes (the other rooms' ground stays exactly as it was)
-  const dx = (x - QUARRY.x) * (x > QUARRY.x ? .62 : .85), dz = z - QUARRY.z, d = Math.hypot(dx, dz);
+  const dx = (x - QUARRY.x) * (x > QUARRY.x ? .62 : .60), dz = z - QUARRY.z, d = Math.hypot(dx, dz);
   if (d >= QUARRY.r || h <= QUARRY.floor) return h;
   return lerp(h, QUARRY.floor, 1 - sstep(QUARRY.r * .78, QUARRY.r, d));
 }

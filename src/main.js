@@ -1,9 +1,10 @@
 // Wires the scene to the scroll. One continuous drone route through nine chapters.
 import * as THREE from 'three';
+import { openingJar } from './opening_jar.js';
 import { U, LOW } from './shared.js';
 import { createCore, updateEnv } from './env.js';
 import { buildSea } from './sea.js';
-import { buildPlatforms, beadMaterial, beadPoints } from './platform.js';
+import { buildPlatforms, beadMaterial, beadPoints, FLARE } from './platform.js';
 import { buildMicro } from './micro.js';
 import { buildOverlays } from './overlays.js';
 import { buildCamera } from './camera.js';
@@ -29,6 +30,7 @@ catch (e) { document.body.classList.add('nogl'); console.error('WebGL unavailabl
 const { scene, camera, composer, renderer } = core;
 
 const sea = buildSea(scene);
+const updateOpeningJar = openingJar(scene, camera);
 initLightPool(scene);                                       // four point lights that always exist (lightpool.js): the light count never changes
 const before = new Set(scene.children);                   // everything the offshore journey adds is hidden while the camera is on land
 const P = buildPlatforms(scene);
@@ -131,6 +133,7 @@ function tick(now) {
     jsp = R.jsp;
     const journey = R.worlds.has('sea') || R.worlds.has('micro');
     for (const o of journeyObjs) o.visible = journey;
+    P.A.root.visible = journey && !converted;
     envO = { sp: R.envSp, sp2: R.sp2, w2: R.w2, camY: R.room ? 50 : camera.position.y, micro: R.micro, dt, room: R.room, instant, sea: R.sea, snap: R.snap, lamp: (R.lamp ?? 1) * nodeLamp() };
     cue = reel.cueOf(R, ui.shownSeq);
     if (!MANUAL && nFrames % 30 === 0) reel.prepareAround(gS, core, camera);
@@ -164,6 +167,7 @@ function tick(now) {
   const rem = sstep(1.7, 2.55, jsp) * (1 - sstep(2.9, 3.3, jsp));       // the topside is lifted away in chapter 3 ("Plattformene") and returns as compute
   const comp = sstep(2.9, 3.4, jsp);
   P.update(t, rem, comp, heat);
+  P.node.visible = false;
   sea.update(camera, t);
   micro.update(t); micro.group.visible = r.micro > 0;
   ov.update(t, algo, eco, jsp);
@@ -190,7 +194,10 @@ function tick(now) {
     if (src && src.at) FLOW_SRC.value.copy(src.at); else FLOW_SRC.value.copy(camera.position);   // every room writes its sources in world coordinates
     // the soundscape follows the room's own sound and its main source, the world and the depth (src/soundscape.js)
     soundscape.frame({ snd, world: R && R.seg ? R.seg.world : 'sea', uw: U.uw.value, src: src && src.at ? src.at : null, cam: camera }, dt); }
+  // 3 Dec: the gas flares on the distant platforms (platform.js FLARE): on in J0 («en stor flamme ute i det fjerne») and room 06, off elsewhere
+  { const k = S.reelInfo && S.reelInfo.primary ? S.reelInfo.primary.key : '', on = k === 'J0' || k === 'R6' ? 1 : 0; FLARE.value = MANUAL ? on : FLARE.value + (on - FLARE.value) * Math.min(1, dt * 1.2); }
   ui.frame(U.uw.value, jsp, cue);
+  updateOpeningJar(S.reelInfo);
   composer.render();
 
   // quiet quality guard: if frames are slow for a while, lower the pixel ratio a little (never below .75)

@@ -51,7 +51,10 @@ const KEYS04 = keys([
 const pathPoints = ks => { const c = new THREE.CatmullRomCurve3(ks.map(k => k.pos.clone()), false, 'centripetal'); return c.getPoints(120).map(p => ({ x: p.x, z: p.z, r: 36 })); };
 const CLEAR = [...pathPoints(KEYS01), ...pathPoints(KEYS04),
   { x: shA + sA * 100, z: zA, r: 60 }, { x: mastX, z: mastZ, r: 30 }, { x: SITE5.x - 50, z: SITE5.z, r: 150 },
-  { x: WHEEL.x + 4, z: WHEEL.z - 6, r: 70 }, { x: QUARRY.x + 20, z: QUARRY.z, r: 95 }, { x: HALL.x, z: HALL.z + 2, r: 58 }, { x: HALL.x, z: HALL.z - 34, r: 46 }, { x: HALL.x, z: HALL.z - 70, r: 44 }, { x: WHEEL.x, z: WHEEL.z + 40, r: 50 }];
+  { x: WHEEL.x + 4, z: WHEEL.z - 6, r: 70 }, { x: QUARRY.x + 20, z: QUARRY.z, r: 95 }, { x: HALL.x, z: HALL.z + 2, r: 58 }, { x: HALL.x, z: HALL.z - 34, r: 46 }, { x: HALL.x, z: HALL.z - 70, r: 44 }, { x: WHEEL.x, z: WHEEL.z + 40, r: 50 },
+  // 3 Dec (Ingrid's walkthrough: "the camera passes through trees" in room 09): room 09's data centre (z -440), twin pipe and fish farm (z -545)
+  // stand on the right shore, and its camera path was not cleared
+  { x: shoreX(-440, 1) + 40, z: -420, r: 90 }, { x: shoreX(-490, 1) + 25, z: -490, r: 75 }, { x: shoreX(-545, 1) + 15, z: -520, r: 95 }];
 
 let shared = null;
 export function land(scene) {

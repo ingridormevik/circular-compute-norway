@@ -235,6 +235,12 @@ export function buildConstruction(scene, P) {
   const starts = []; for (let i = 0; i < NR; i += 2) for (const s of [-1, 1]) starts.push({ p: V(RX[i], 2.5, s * .775), dir: V(0, .9, s * .6) });
   const bundle = rootBundle({ starts, seed: 808, roots: 22, len: [3, 9], r0: [.025, .07], cables: 18, threads: .6, down: -.05 });
   compute.add(bundle.group);
+  // 3 Dec (Ingrid's walkthrough: "the ceiling wiring towards the end needs improvement. Reuse the intertwined cables, roots and illuminated pathways
+  // from the final scene"): room 12's system along the ceiling, roots wandering along it in both directions and sagging between the trays, old
+  // cables wrapped round them with their plugs hanging, gold threads pulsing with the sound; they sway (the roots' own material). Only in the
+  // computational world at the end of the room, so the approved interior before it is unchanged.
+  { const cs = []; for (let x = -5.4; x <= 5.5; x += 1.35) for (const z of [-.24, .22]) cs.push({ p: V(x, 2.7, z), dir: V(z < 0 ? 1 : -1, -.04, (z < 0 ? .25 : -.25)) });
+    compute.add(rootBundle({ starts: cs, seed: 8181, roots: 18, len: [2.2, 5], r0: [.018, .045], cables: 14, threads: .85, down: .05 }).group); }
   { const dataStarts = starts.map(s => ({ p: s.p.clone().setY(.35), dir: V(0, -.2, s.dir.z) })); const data = rootBundle({ starts: dataStarts, seed: 909, roots: 14, len: [2, 6], r0: [.012, .03], cables: 0, threads: 1, down: .02, fibres: false });
     data.group.children.forEach(m => { if (m.material === mats().thread) m.material = mats().data; }); compute.add(data.group); }
   const ghostN = 14 * 2 * 22, ghosts = new THREE.InstancedMesh(rackGeo, rackMat, ghostN), ghostF = new THREE.InstancedMesh(new THREE.PlaneGeometry(.52, 2.06), rackDoorMat, ghostN);

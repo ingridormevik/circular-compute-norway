@@ -25,7 +25,7 @@ export function buildSea(scene) {
       vec2 cu=d.xz/(max(d.y,0.)+.16)*1.3+vec2(time*.006,0.);float cl=smoothstep(.48,.86,fbm(cu)*.7+fbm(cu*2.7+4.)*.3);cl*=smoothstep(.0,.22,d.y)*(1.-smoothstep(.55,.95,d.y)*.4);
       float sunSide=pow(max(dot(d,normalize(sunDir)),0.),2.5);
       vec3 cc=mix(skyHor*.85+vec3(.04),sunCol*.95+skyHor*.25,sunSide*.85)*(.6+.55*light);
-      c=mix(c,cc,cl*.6);
+      c=mix(c,cc,cl*.6*(1.-.85*sunSide));
       float st=step(.9988,hh(floor(d.xz/(abs(d.y)+.9)*260.)))*smoothstep(.12,.5,d.y)*clamp(1.-light*2.4,0.,1.);c+=vec3(.8,.85,1.)*st;
       c=mix(c,skyHor*.5,1.-smoothstep(-.12,0.,d.y));
       c=mix(c,fogC,smoothstep(.5,.99,uw));      // under water the sky fades into the water's own colour, so switching the dome off (below) is never a pop
