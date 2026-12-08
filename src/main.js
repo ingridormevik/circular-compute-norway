@@ -11,6 +11,7 @@ import { buildCamera } from './camera.js';
 import { createRooms } from './rooms.js';
 import { initUI, S, RM } from './ui.js';
 import { buildReel } from './reel.js';
+import { createReadingProgression } from './reading_progression.js';
 import { setRoute } from './narration.js';
 import { FLOW_SRC } from './flows.js';
 import { initSoundscape } from './soundscape.js';
@@ -44,6 +45,7 @@ if (new URLSearchParams(location.search).has('pitch')) setRoute('pitch');
 const GRIEG_MODE = new URLSearchParams(location.search).has('grieg'); if (GRIEG_MODE) setRoute('grieg');   // ?pitch=1: the ~6.4-min pitch (narration.js PITCH), same world
 const reel = buildReel({ route, rooms });
 const ui = initUI({ reel });
+const readingProgression = createReadingProgression(reel);
 const voice = initVoice();
 
 /* ---------- shore lights for chapter 1 (the demand): clusters of warm points on the far coast ---------- */
@@ -119,7 +121,8 @@ function tick(now) {
     const i = seqAt(spS, ui.shownSeq); cue = i < 0 ? { key: '' } : { key: 'seq:' + SEQ[i].id, seq: SEQ[i].id };
   } else {                                                // the continuous journey
     const gT = S.gForce !== null ? S.gForce : S.g;
-    gS = instant ? gT : gS + (gT - gS) * (1 - Math.exp(-dt * 2.4));
+    const proposedG = instant ? gT : gS + (gT - gS) * (1 - Math.exp(-dt * 2.4));
+    gS = readingProgression.advance(gS, proposedG, gT, now, { disabled: instant || GRIEG_MODE, active: !document.hidden && S.mode === 'cinematic', seekRevision: S.seekRevision });
     const R = reel.at(gS, t);
     // from the construction sequence on, the converted platform (construction.js at its end state) stands where platform A stood
     const converted = R.rooms.has(13) || (R.jsp >= 2.6 && (R.worlds.has('sea')));
@@ -153,15 +156,16 @@ function tick(now) {
     gl = (1 - Math.abs(S.reelInfo.rp - .61) / .07) * .24;
   } else if (S.reelInfo && S.reelInfo.primary.room === 13 && S.reelInfo.rp > .82) {   // into the computational world, and out of it
     const r13 = S.reelInfo.rp; gl = Math.max(1 - Math.abs(r13 - .85) / .025, 1 - Math.abs(r13 - .92) / .02, 0) * .3;
-  } else if ((S.reelInfo && S.reelInfo.primary.room === 8) && S.reelInfo.rp > .12 && S.reelInfo.rp < .26) {
-    gl = (1 - Math.abs(S.reelInfo.rp - .19) / .07) * .18;
   }
   U.glitch.value = gl * (.7 + U.audio.value * .6);
   core.grade.uniforms.glitch.value = MANUAL || S.force !== null ? 0 : U.glitch.value;
   { // where the sun is on the screen, for the shafts of light through the haze
     const sd = U.sunDir.value; tmpSun.copy(camera.position).addScaledVector(sd, 3000).project(camera);
     core.grade.uniforms.uSun.value.set(tmpSun.x * .5 + .5, tmpSun.y * .5 + .5);
-    core.grade.uniforms.uShaft.value = (tmpSun.z < 1 ? 1 : 0) * (1 - U.uw.value) * (1 - U.micro.value) * (1 - U.room.value) * clamp(sd.y * 5 + .5, 0, 1) * .16;
+    // 8 Dec (Ingrid: the opening "glitching"): the shafts smear bright pixels toward the sun in 18 steps, and the jar's bright glass rims were
+    // copied along that line as a row of glowing rings. No shafts while the jar's room is on screen; they return as it dissolves (opening_jar.js)
+    const jarK = S.reelInfo && S.reelInfo.primary && S.reelInfo.primary.key === 'R1' ? sstep(.40, .465, S.reelInfo.rp) : 1;
+    core.grade.uniforms.uShaft.value = jarK * (tmpSun.z < 1 ? 1 : 0) * (1 - U.uw.value) * (1 - U.micro.value) * (1 - U.room.value) * clamp(sd.y * 5 + .5, 0, 1) * .16;
   }
 
   const rem = sstep(1.7, 2.55, jsp) * (1 - sstep(2.9, 3.3, jsp));       // the topside is lifted away in chapter 3 ("Plattformene") and returns as compute
@@ -193,16 +197,18 @@ function tick(now) {
     const src = snd && snd.sources ? (snd.sources.find(s => s.kind === 'racks') || snd.sources[0]) : null;   // the servers, where the heat comes from
     if (src && src.at) FLOW_SRC.value.copy(src.at); else FLOW_SRC.value.copy(camera.position);   // every room writes its sources in world coordinates
     // the soundscape follows the room's own sound and its main source, the world and the depth (src/soundscape.js)
-    soundscape.frame({ snd, world: R && R.seg ? R.seg.world : 'sea', uw: U.uw.value, src: src && src.at ? src.at : null, cam: camera }, dt); }
+    soundscape.frame({ snd, world: R && R.primary ? R.primary.world : 'sea', uw: U.uw.value, src: src && src.at ? src.at : null, cam: camera }, dt); }
   // 3 Dec: the gas flares on the distant platforms (platform.js FLARE): on in J0 («en stor flamme ute i det fjerne») and room 06, off elsewhere
   { const k = S.reelInfo && S.reelInfo.primary ? S.reelInfo.primary.key : '', on = k === 'J0' || k === 'R6' ? 1 : 0; FLARE.value = MANUAL ? on : FLARE.value + (on - FLARE.value) * Math.min(1, dt * 1.2); }
   ui.frame(U.uw.value, jsp, cue);
   updateOpeningJar(S.reelInfo);
-  composer.render();
 
   // quiet quality guard: if frames are slow for a while, lower the pixel ratio a little (never below .75)
+  // 8 Dec (Ingrid: "screen goes to black several times in opening when scrolling"): a new pixel ratio resizes the canvas, and resizing a canvas
+  // clears it. The guard ran after the frame was drawn, so the browser showed the cleared, black canvas once at every change. Now it runs first.
   acc += dt; nFrames++;
   if (!MANUAL && nFrames >= 90) { const avg = acc / nFrames; acc = 0; nFrames = 0; if (avg > .034 && prs > .96) { prs = Math.max(.95, prs * .9); renderer.setPixelRatio(prs); composer.setPixelRatio(prs); core.resize(); } else if (avg < .017 && prs < core.PR - .01) { prs = Math.min(core.PR, prs * 1.08); renderer.setPixelRatio(prs); composer.setPixelRatio(prs); core.resize(); } }
+  composer.render();
 }
 // Start-up: every shader is compiled before the first frame (the page used to freeze for seconds while the graphics driver compiled
 // them one by one), with a loading screen, and a small status line shows the graphics card and the frame rate.

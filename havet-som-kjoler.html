@@ -155,7 +155,7 @@
   .st-ASM{color:#B9A5D6;border-color:#B9A5D6;border-style:dotted} .st-STA{color:#9FC7D8;border-color:#9FC7D8} .st-ANA{color:#9FC7D8;border-style:dashed;border-color:#9FC7D8} .st-PRE{color:var(--copper);border-color:var(--copper);border-style:dashed} .st-POL{color:var(--gold);border-style:dashed;border-color:var(--gold)} .st-MED{color:var(--muted);border-style:dotted}
   #archive .aud{border-top:1px solid rgba(217,189,132,.18);padding:10px 0;font-size:15px} #archive .aud b{font-weight:500} #archive .aud .al{display:block;font-size:13px;color:var(--muted);margin-top:3px} #archive .aud .cls{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink)} #archive .aud .cls-X{color:#E0A07A} #archive .aud .cls-N{color:var(--muted);font-style:italic}
   #seqList{display:flex;flex-wrap:wrap;gap:4px 16px;max-width:100%} #seqList button{font-size:17px!important;padding:1px 0!important} #seqList button small{display:inline;font-size:inherit}
-  #routeList{display:flex;flex-wrap:wrap;gap:4px 22px} #routeList button[aria-current]{color:#D9BD84}
+  #routeList{display:flex;flex-wrap:wrap;gap:4px 22px} #routeList button[aria-current]{color:#D9BD84} #langList{display:flex;flex-wrap:wrap;gap:4px 22px} #langList button[aria-current]{color:#D9BD84}
   #soundBtn{position:fixed;top:22px;right:110px;z-index:8;background:none;border:0;color:var(--ink);font:inherit;font-size:15px;font-style:italic;letter-spacing:.12em;padding:2px 0 4px;cursor:pointer;text-shadow:inherit;opacity:.55;transition:opacity .45s ease} #soundBtn:hover,#soundBtn:focus-visible{opacity:1} body.clean #soundBtn{opacity:0!important;pointer-events:none}
   /* 3 Dec: the editorial Archive (src/archive_editorial.js). Overrides the earlier dense rules; no badges, no cards, subtle dividers. */
   #archive{width:min(800px,100vw);padding:0 clamp(26px,6vw,76px) 90px;background:rgba(10,12,11,.95);font-size:18px;line-height:1.6}
@@ -182,9 +182,35 @@
   #archiveClose{top:26px;right:30px;z-index:11;font-size:13px;color:var(--ink)}
   @media (max-width:700px){#archive{font-size:17px} #archive h2{font-size:36px} #archiveToc{columns:1} #archive .ahead{height:64px}}  body.clean #subs,body.clean #seqList{opacity:0!important;pointer-events:none!important}
   body.clean #brand,body.clean #chapter,body.clean #menuBtn,body.clean #nav,body.clean #room,body.clean main,body.clean #proto,body.clean #hint,body.clean #archive,body.clean #rooms12,body.clean #toast{opacity:0!important;pointer-events:none!important}
-  @media (max-width:760px){#brand,#chapter{left:18px}#menuBtn{right:18px}#nav{display:none}#proto{max-width:70vw;left:18px}section{padding:12vh 6vw}#subs{width:90vw;bottom:max(12vh,110px);font-size:clamp(17px,4.7vw,23px)!important;line-height:1.32}}
+  @media (max-width:760px){#brand,#chapter{left:18px}#brand{font-size:10px;letter-spacing:.18em;line-height:1.5;max-width:calc(100vw - 196px)}#soundBtn{right:86px}#menuBtn{right:18px}#nav{display:none}#proto{max-width:70vw;left:18px}section{padding:12vh 6vw}#subs{width:90vw;bottom:max(12vh,110px);font-size:clamp(17px,4.7vw,23px)!important;line-height:1.32}}
   @media (prefers-reduced-motion:reduce){.card{transition:none;opacity:1;transform:none;filter:none}html{scroll-behavior:auto}#subs p,#subs .cites{transition:opacity .2s}#archive .hl{animation:none}}
-#archive .lab::before{display:none} #archive section{display:block;min-height:0;padding:0} #archive,#archive *{overflow-wrap:anywhere} #archive .lab{position:static;left:auto;top:auto;opacity:1;white-space:normal;pointer-events:auto} #archive .st{white-space:normal} #archive table{table-layout:fixed} #archive pre{white-space:pre-wrap} body[data-mode="archive"] #seqList,body[data-mode="archive"] #rooms12,body[data-mode="archive"] .lab:not(#archive .lab){visibility:hidden}</style>
+#archive .lab::before{display:none} #archive section{display:block;min-height:0;padding:0} #archive,#archive *{overflow-wrap:anywhere} #archive .lab{position:static;left:auto;top:auto;opacity:1;white-space:normal;pointer-events:auto} #archive .st{white-space:normal} #archive table{table-layout:fixed} #archive pre{white-space:pre-wrap} body[data-mode="archive"] #seqList,body[data-mode="archive"] #rooms12,body[data-mode="archive"] .lab:not(#archive .lab){visibility:hidden}#archive{width:min(760px,100vw);padding:0 clamp(22px,4vw,44px) 56px;font-size:17px;line-height:1.55;text-shadow:none;background:rgba(10,12,11,.98)}
+#archive .ahead{height:68px;margin:0 calc(-1 * clamp(22px,4vw,44px))}
+#archive h2{font-size:34px;line-height:1.1;margin-bottom:14px}
+#archive .akick{font-size:10px;letter-spacing:.28em;margin-bottom:10px}
+#archive .pnote{font-size:16px;line-height:1.55;margin-bottom:24px}
+#archiveToc{column-gap:24px;margin-bottom:30px}
+#archive button.toc{font-size:14px;line-height:1.35;padding:5px 0}
+#archive h3.th{font-size:25px;margin-top:30px;margin-bottom:7px}
+#archive .th-i{font-size:15px;line-height:1.45;margin-bottom:14px}
+#archive details.src-e{padding:13px 0}
+#archive .st-t{font-size:19px;line-height:1.3}
+#archive .st-m{font-size:13px;line-height:1.4;margin-top:5px}
+#archive .st-k{font-size:10px;letter-spacing:.14em;margin-top:5px}
+#archive .st-r{font-size:15px;line-height:1.45;margin-top:7px;color:#cfc8b9}
+#archive .src-b{margin-top:15px;padding:4px 0 2px 18px;border-left:1px solid rgba(217,189,132,.24)}
+#archive .src-b p{font-size:17px;line-height:1.55;margin-bottom:16px}
+#archive .src-b .lab{font-size:10px;letter-spacing:.15em;line-height:1.5;margin-bottom:7px}
+#archive .src-b .adoc{padding:12px 14px;background:rgba(217,189,132,.035)}
+#archive .src-b .alim{padding:12px 14px;border-left:2px solid rgba(217,189,132,.44);background:rgba(217,189,132,.055)}
+#archive .ause{font-size:12px!important;line-height:1.5}
+#archive .alink{font-size:14px!important}
+#archive a:focus-visible,#archive button:focus-visible{outline:1px solid var(--gold);outline-offset:4px}
+@media(max-width:700px){#archive{padding-left:22px;padding-right:22px}#archive h2{font-size:30px}#archive .src-b{padding-left:12px}#archive .src-b p{font-size:16px}#archive .src-b .adoc,#archive .src-b .alim{padding:10px}#archiveClose{right:22px}}
+/* 5 Dec (portfolio): while the Archive is open, the presentation's title, chapter, navigation and prototype note step back (they peeked out cut off at the panel's edge); the sticky header is solid under the sound and close buttons on phones */
+body[data-mode="archive"] #brand,body[data-mode="archive"] #chapter,body[data-mode="archive"] #nav,body[data-mode="archive"] #proto{opacity:0!important;pointer-events:none!important}
+#archive .ahead{background:linear-gradient(rgba(10,12,11,.995) 82%,rgba(10,12,11,0))}@media(max-width:700px){#archive .ahead{height:80px}}
+</style>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/jsm/"}}</script>
 </head>
 <body>
@@ -218,6 +244,8 @@
   <div id="seqList"></div>
   <h3>Versjon</h3>
   <div id="routeList"><button type="button" data-route="pitch">Pitch<small>omkring 7 minutter</small></button> <button type="button" data-route="full">Hele dokumentaren<small>omkring 16,5 minutter</small></button></div>
+  <h3>Undertekster · Subtitles</h3>
+  <div id="langList"><button type="button" data-lang="nb">Norsk</button> <button type="button" data-lang="en">English</button></div>
   <h3>Kilder</h3>
   <button id="archiveBtn" type="button">Archive<small>Tekster, kilder, forutsetninger og kildegjennomgang</small></button>
   <p class="note">Tastene: A åpner Archive, M denne menyen, N viser navigasjonen, H skjuler alt, pil venstre og høyre hopper mellom sekvensene, Esc lukker. Du kan også føre pekeren til kanten av skjermen, eller trykke øverst eller nederst på en berøringsskjerm.</p>

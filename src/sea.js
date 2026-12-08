@@ -100,7 +100,11 @@ export function buildSea(scene) {
   const seabedMat = new THREE.ShaderMaterial({ uniforms: { ...U }, vertexShader: sbVert(false), fragmentShader: SB_FRAG });
   const rockMat = new THREE.ShaderMaterial({ uniforms: { ...U }, vertexShader: sbVert(true), fragmentShader: SB_FRAG });
   const fg = new THREE.PlaneGeometry(1100, 1100, LOW ? 160 : 260, LOW ? 160 : 260); fg.rotateX(-Math.PI / 2);
-  { const p = fg.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, seabedHeight(p.getX(i), p.getZ(i)) - 0); fg.computeVertexNormals(); }
+  // 5 Dec (portfolio): a dip (up to 3 m, deep enough that depth precision at 50 m cannot make the two surfaces fight) only round the Gates structure (room 10, world -260/210 = local -300/210, as the mesh sits
+  // at x + 40 while its heights are sampled unshifted). There the drawn floor rose up to 0.9 m through room 10's silt patch as large black slabs.
+  // Everywhere else the floor is unchanged.
+  { const p = fg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x + 300, z - 210);
+      p.setY(i, seabedHeight(x, z) - 3 * (1 - THREE.MathUtils.smoothstep(r, 26, 44))); } fg.computeVertexNormals(); }
   const seabed = new THREE.Mesh(fg, seabedMat); seabed.position.x = 40; under.add(seabed);
 
   // Rocks: displaced icosahedra, same shader as the seabed (Norskehavet l.475-477 recipe, now actually instanced).

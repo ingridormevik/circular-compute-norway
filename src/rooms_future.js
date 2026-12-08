@@ -128,7 +128,8 @@ export function buildRoom07(scene) {
   // the transformer yard: power from the grid into the mountain
   for (let k = 0; k < 2; k++) { const x = QX + 10 + k * 9, z = QZ + 38; group.add(box(3.4, 3, 2.6, STEEL, x, FY + 1.5, z)); for (let f = 0; f < 9; f++) group.add(box(.06, 2.4, 1.4, STEEL, x - 1.9, FY + 1.6, z - 1.2 + f * .3)); for (let b = 0; b < 3; b++) { const ins = insulator(4); ins.position.set(x - .9 + b * .9, FY + 3, z); group.add(ins); } }
   const tmp = V();
-  function update(t, rp) { show(scene, rp < .83); for (const f of flows) { const pa = f.b.geometry.attributes.position; for (let i = 0; i < NF; i++) { f.c.getPointAt(((i / NF + t * .05 * f.dir) % 1 + 1) % 1, tmp); pa.setXYZ(i, tmp.x, tmp.y, tmp.z); } pa.needsUpdate = true; } }
+  // The terrain now has a real tunnel opening; keep the landscape stable through entry.
+  function update(t, rp) { show(scene, true); for (const f of flows) { const pa = f.b.geometry.attributes.position; for (let i = 0; i < NF; i++) { f.c.getPointAt(((i / NF + t * .05 * f.dir) % 1 + 1) % 1, tmp); pa.setXYZ(i, tmp.x, tmp.y, tmp.z); } pa.needsUpdate = true; } }
   const KEYS = keys([
     [0.00, [QX + 160, 34, QZ + 90], [QX - 20, 14, QZ], 42], [0.28, [QX + 85, 15, QZ + 30], [QX - 40, 8, QZ - 4], 42], [0.52, [QX + 25, 7, QZ + 12], [PORTAL_X, 7, QZ], 44],
     [0.76, [PORTAL_X + 14, 5.4, QZ + 1.5], [PORTAL_X - 10, 5.6, QZ], 50], [1.00, [PORTAL_X - 30, 5.2, QZ], [TUN_END - 10, 5.2, QZ], 56],
@@ -299,7 +300,22 @@ export function buildRoom09(scene) {
   for (const x of [-18, -6, 6, 18]) for (const z of [-15, 15]) farm.add(box(.4, 8, .4, STEEL, x, 4, z));
   for (const x of [-18, -6, 6, 18]) farm.add(box(.35, .6, 30.4, STEEL, x, 8.2, 0));
   for (const s of [-1, 1]) { const r = box(38, .2, 17, new THREE.MeshStandardMaterial({ color: new THREE.Color(.18, .19, .19), roughness: .6, metalness: .4, side: THREE.DoubleSide }), 0, 9.6, s * 8); r.rotation.x = s * .18; farm.add(r); }
-  const water = new THREE.MeshStandardMaterial({ color: new THREE.Color(.03, .09, .1), roughness: .12, metalness: .35 });
+  // 5 Dec (portfolio): clear tank water, the trout visible through it; slow rings of current and fine ripples (world space) catch the hall lamps.
+  // Was an opaque dark mirror disc that hid the fish and read as plastic.
+  const water = new THREE.MeshStandardMaterial({ color: new THREE.Color(.05, .16, .16), roughness: .06, metalness: .1, transparent: true, opacity: .58, depthWrite: false });
+  water.onBeforeCompile = sh => {
+    sh.uniforms.time = U.time;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWq;').replace('#include <project_vertex>', '#include <project_vertex>\nvWq=(modelMatrix*vec4(transformed,1.)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float time;varying vec3 vWq;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { vec2 q=vWq.xz;
+        float h=sin(q.x*3.1+time*1.1)*.35+sin(q.y*2.7-time*.9+q.x*.6)*.35+sin((q.x+q.y)*7.3-time*2.3)*.12;
+        vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float det=dot(sx,r1);
+        vec3 grad=sign(det)*(dFdx(h)*r1+dFdy(h)*r2)*.35; normal=normalize(abs(det)*normal-grad); }`)
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      { float f=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.); gl_FragColor.a=mix(.58,.92,f); }`);
+  };
+  water.customProgramCacheKey = () => 'ccn-tankwater';
   // 3 Dec: farmed rainbow trout (src/fish.js 'trout'), about 0.5 m, instead of stretched spheres
   const fishGeo = fishGeometry('trout'), fishMat = fishMaterial('trout', U.time);
   const tanks = [[-10, -7.5], [10, -7.5], [-10, 7.5], [10, 7.5]], NFI = 60, fish = new THREE.InstancedMesh(fishGeo, fishMat, tanks.length * NFI); fish.frustumCulled = false; farm.add(fish);

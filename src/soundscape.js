@@ -32,32 +32,34 @@ const noMusic = true;
   function loop(buf) { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.start(); return s; }
   function osc(type, f) { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.start(); return o; }
   function lfo(f, depth, target) { const o = osc('sine', f), g = ctx.createGain(); g.gain.value = depth; o.connect(g).connect(target); return o; }
-  function build() {
-    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+  function modulation(f, depth) { const g = ctx.createGain(); g.gain.value = 1; lfo(f, depth, g.gain); return g; }
+  // offCtx (5 Dec, portfolio film export): an OfflineAudioContext; the same graph, without the music element (an offline context cannot play one)
+  function build(offCtx) {
+    ctx = offCtx || new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3; nodes.comp = comp;
     master = ctx.createGain(); master.gain.value = 0; master.connect(comp);
     const output = ctx.createGain(); output.gain.value = 1; comp.connect(output).connect(ctx.destination); nodes.output = output;
-    const musicSource = ctx.createMediaElementSource(music); musicSource.connect(output); nodes.musicSource = musicSource;
+    if (!offCtx) { const musicSource = ctx.createMediaElementSource(music); musicSource.connect(output); nodes.musicSource = musicSource; }
     an = ctx.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = .5; fbuf = new Float32Array(an.frequencyBinCount); tbuf = new Float32Array(an.fftSize); output.connect(an);
     const uwLP = ctx.createBiquadFilter(); uwLP.type = 'lowpass'; uwLP.frequency.value = 9000; uwLP.connect(master); nodes.uwLP = uwLP;   // depth muffles everything
     const brown = noiseBuf('brown'), white = noiseBuf('white');
     // sea
     const seaLP = ctx.createBiquadFilter(); seaLP.type = 'lowpass'; seaLP.frequency.value = 650; const seaG = ctx.createGain(); seaG.gain.value = 0;
-    loop(brown).connect(seaLP).connect(seaG).connect(uwLP); lfo(.08, .12, seaG.gain); nodes.sea = seaG; nodes.seaLP = seaLP;
+    loop(brown).connect(seaLP).connect(modulation(.08, .12 / .32)).connect(seaG).connect(uwLP); nodes.sea = seaG; nodes.seaLP = seaLP;
     // pressure (under water)
     const prLP = ctx.createBiquadFilter(); prLP.type = 'lowpass'; prLP.frequency.value = 110; const prG = ctx.createGain(); prG.gain.value = 0;
-    loop(brown).connect(prLP).connect(prG).connect(master); const sub = ctx.createGain(); sub.gain.value = .25; osc('sine', 38).connect(sub).connect(prG); osc('sine', 55.5).connect(sub);
-    lfo(.05, .08, prG.gain); nodes.pressure = prG;
+    const prMod = modulation(.05, .08 / .3);
+    loop(brown).connect(prLP).connect(prMod).connect(prG).connect(master); const sub = ctx.createGain(); sub.gain.value = .25; osc('sine', 38).connect(sub).connect(prMod); osc('sine', 55.5).connect(sub); nodes.pressure = prG;
     // machinery, panned to its source
     const mPan = ctx.createStereoPanner(), mLP = ctx.createBiquadFilter(); mLP.type = 'lowpass'; mLP.frequency.value = 420; const mG = ctx.createGain(); mG.gain.value = 0;
     for (const [f, a] of [[50, .5], [100, .35], [150, .18], [200, .08]]) { const g = ctx.createGain(); g.gain.value = a; osc(f === 50 ? 'sawtooth' : 'sine', f).connect(g).connect(mLP); }
-    mLP.connect(mG).connect(mPan).connect(uwLP); lfo(2.7, .15, mG.gain); nodes.mach = mG; nodes.mPan = mPan;
+    mLP.connect(modulation(2.7, .15 / .09)).connect(mG).connect(mPan).connect(uwLP); nodes.mach = mG; nodes.mPan = mPan;
     // electrical hiss, panned with the machinery
     const eBP = ctx.createBiquadFilter(); eBP.type = 'bandpass'; eBP.frequency.value = 3600; eBP.Q.value = 2.5; const eG = ctx.createGain(); eG.gain.value = 0;
     loop(white).connect(eBP).connect(eG).connect(mPan); nodes.elec = eG;
     // wind in gusts
     const wBP = ctx.createBiquadFilter(); wBP.type = 'bandpass'; wBP.frequency.value = 650; wBP.Q.value = .6; const wG = ctx.createGain(); wG.gain.value = 0;
-    loop(white).connect(wBP).connect(wG).connect(uwLP); lfo(.06, .1, wG.gain); lfo(.023, 220, wBP.frequency); nodes.wind = wG;
+    loop(white).connect(wBP).connect(modulation(.06, .1 / .16)).connect(wG).connect(uwLP); lfo(.023, 220, wBP.frequency); nodes.wind = wG;
     // 3 Dec, second version (Ingrid: «cinematic depth, spatial movement, organic transitions and a coherent musical identity; avoid generic
     // electronic beeps and repetitive synthetic ambience»): no ticks any more.
     // depth: a generated reverb space (stereo, about 4 s decay) that the sea, the chord and the shimmer are sent into
@@ -81,22 +83,33 @@ const noMusic = true;
     // the sea is also heard in the room
     nodes.sea.connect(rev);
   }
+  let resumeRequest = null, resumeAt = -Infinity;
+  function resumeContext(force = false) {
+    const now = performance.now();
+    if (!ctx || ctx.state !== 'suspended' || resumeRequest || (!force && now - resumeAt < 1000)) return;
+    resumeAt = now;
+    resumeRequest = ctx.resume();
+    resumeRequest.catch(e => { meter.contextError = String(e); }).finally(() => { resumeRequest = null; });
+  }
   function set(on2) {
     if (on2 && !ctx) build();
     on = on2; if (!ctx) return;
-    if (on) { ctx.resume(); if (!noMusic && !music.ended) music.play().catch(e => { meter.musicError = String(e); }); } else music.pause(); master.gain.setTargetAtTime(on ? .9 : 0, ctx.currentTime, .6);
+    if (on) { resumeContext(true); if (!noMusic && !music.ended) music.play().catch(e => { meter.musicError = String(e); }); } else music.pause(); master.gain.setTargetAtTime(on ? .9 : 0, ctx.currentTime, .6);
   }
   const _v = { x: 0, y: 0, z: 0 };
-  return {
-    get music() { return music; }, get on() { return on; }, get context() { return ctx; }, meter,
-    // a stream of exactly what is heard (for recording evidence: tools/sound_evidence.mjs)
-    tap() { if (!ctx) return null; const d = ctx.createMediaStreamDestination(); nodes.output.connect(d); return d.stream; },
-    toggle() { set(!on); return on; }, start() { if (!on) set(true); },
-    // every frame: o = { snd (the room's sound() or null), world, uw (0..1 under water), depth (m), src (world position of the main source or null), cam (camera) }
-    frame(o, dt) {
-      if (ctx) meter.state = ctx.state;
-      if (ctx && on && ctx.state === 'suspended') ctx.resume();   // a context that has not started yet is asked again every frame
-      if (!ctx || !on) { const kd = Math.exp(-dt * 3); U.bands.value.multiplyScalar(kd); U.audio.value *= kd; return; }   // fade out over about a second, at any frame rate
+  // 5 Dec (portfolio film export, Ingrid: keep the presentation's own dynamic sound, in full quality and in sync with the film):
+  //  - rec: when an array, frame() stores what the sound follows in each frame (room sound, world, depth, source, camera), also while the sound is off
+  //  - bands: when a function of nothing, frame() takes the visual bands from it instead of from the live analyser (the film's second pass)
+  //  - renderOffline(): the same graph and the same per-frame rules in an OfflineAudioContext, frame by frame at the film's own times
+  // In the browser none of this is set, and frame() does exactly what it did before.
+  let rec = null, bandsFn = null;
+  const snapshot = o => { const s = o.snd || {}, e = o.cam && o.cam.matrixWorld.elements;
+    return { snd: o.snd ? { water: s.water, machinery: s.machinery, electrical: s.electrical, wind: s.wind } : null, world: o.world, uw: o.uw || 0,
+      src: o.src ? [o.src.x, o.src.y, o.src.z] : null, cam: o.cam ? [o.cam.position.x, o.cam.position.y, o.cam.position.z, e[0], e[1], e[2]] : null }; };
+  const unsnap = r => ({ snd: r.snd, world: r.world, uw: r.uw, src: r.src ? { x: r.src[0], y: r.src[1], z: r.src[2] } : null,
+    cam: r.cam ? { position: { x: r.cam[0], y: r.cam[1], z: r.cam[2] }, matrixWorld: { elements: [r.cam[3], r.cam[4], r.cam[5]] } } : null });
+  // the sound follows the frame: levels, the source's place, the world's chord, the depth (unchanged from 3 Dec; t is the context's own time)
+  function apply(o, dt) {
       const s = o.snd || {}, w = o.world, t = ctx.currentTime, k = .4;
       // The supplied recording plays directly, without a generated score underneath it.
       master.gain.setTargetAtTime(!noMusic && !music.paused && !music.ended ? 0 : .9, t, .15);
@@ -123,14 +136,43 @@ const noMusic = true;
       nodes.shimmer.gain.setTargetAtTime(.006 + .02 * Math.max(lvl.electrical, lvl.data) + (world === 'micro' ? .012 : 0), t, 1.2);
       nodes.mPan.pan.setTargetAtTime(pan * .8, t, .2);
       nodes.uwLP.frequency.setTargetAtTime(9000 - 7600 * lvl.uw, t, k);
-
-      // analysis of what is actually heard: three bands in dB, mapped to 0..1, quick attack and slow release
+  }
+  // analysis of what is actually heard: three bands in dB, mapped to 0..1, quick attack and slow release (unchanged from 3 Dec)
+  function analyse(dt) {
       an.getFloatTimeDomainData(tbuf); meter.rms = Math.sqrt(tbuf.reduce((a, v) => a + v * v, 0) / tbuf.length);
       an.getFloatFrequencyData(fbuf); const hz = ctx.sampleRate / an.fftSize;
       const band = (a, b) => { let s2 = 0, n = 0; for (let i = Math.max(1, Math.round(a / hz)); i <= Math.round(b / hz); i++) { s2 += Math.pow(10, fbuf[i] / 10); n++; } const db = 10 * Math.log10(s2 / Math.max(1, n) + 1e-12); return Math.max(0, Math.min(1, (db + 78) / 48)); };   // calibrated 3 Dec on the measured levels (low under water no longer clips)
       const lo = band(20, 150), mi = band(150, 2000), hi = band(2000, 8000);
       for (const [key, v] of [['lo', lo], ['mi', mi], ['hi', hi]]) { const r = 1 - Math.exp(-dt * (v > sm[key] ? 20 : 3)); sm[key] += (v - sm[key]) * r; meter[key] = v; }   // quick attack, slow release, frame-rate independent
-      U.bands.value.set(sm.lo, sm.mi, sm.hi); U.audio.value = Math.min(1.2, sm.lo * .5 + sm.mi * .35 + sm.hi * .15);
+  }
+  const setBands = (lo, mi, hi) => { U.bands.value.set(lo, mi, hi); U.audio.value = Math.min(1.2, lo * .5 + mi * .35 + hi * .15); };
+  return {
+    get music() { return music; }, get on() { return on; }, get context() { return ctx; }, meter,
+    // a stream of exactly what is heard (for recording evidence: tools/sound_evidence.mjs)
+    tap() { if (!ctx) return null; const d = ctx.createMediaStreamDestination(); nodes.output.connect(d); return d.stream; },
+    toggle() { set(!on); return on; }, start() { if (!on) set(true); },
+    record(arr) { rec = arr; }, useBands(fn) { bandsFn = fn; },
+    // every frame: o = { snd (the room's sound() or null), world, uw (0..1 under water), depth (m), src (world position of the main source or null), cam (camera) }
+    frame(o, dt) {
+      if (rec) rec.push(snapshot(o));
+      if (bandsFn) { const b = bandsFn(); if (b) { setBands(b[0], b[1], b[2]); return; } }
+      if (ctx) meter.state = ctx.state;
+      if (ctx && on && ctx.state === 'suspended') resumeContext();   // one pending request, bounded retries
+      if (!ctx || !on) { const kd = Math.exp(-dt * 3); U.bands.value.multiplyScalar(kd); U.audio.value *= kd; return; }   // fade out over about a second, at any frame rate
+      apply(o, dt); analyse(dt); setBands(sm.lo, sm.mi, sm.hi);
+    },
+    // The film's sound (5 Dec): frames = the recorded snapshots, one per film frame at fps. The graph starts silent and fades in as in the browser
+    // (0.6 s), each frame's rules are applied at exactly its film time (the render pauses there), and the bands the visuals see are measured there.
+    // Returns { buffer (stereo AudioBuffer, sampleRate), bands: [[lo, mi, hi] per frame] }. The noise and the reverb are generated anew, as on every visit.
+    async renderOffline(frames, fps, sampleRate = 48000) {
+      const dur = frames.length / fps + 4;   // the last frame, then the reverb's tail
+      build(new OfflineAudioContext(2, Math.ceil(dur * sampleRate), sampleRate)); on = true;   // apply() fades the master in, as in the browser
+      const bands = new Array(frames.length), dt = 1 / fps;
+      const step = n => { apply(unsnap(frames[n]), dt); analyse(dt); bands[n] = [+sm.lo.toFixed(4), +sm.mi.toFixed(4), +sm.hi.toFixed(4)]; };
+      step(0);
+      for (let n = 1; n < frames.length; n++) ctx.suspend(n / fps).then(() => { step(n); ctx.resume(); });
+      const buffer = await ctx.startRendering();
+      return { buffer, bands };
     },
   };
 }

@@ -14,7 +14,7 @@ export function pooled(slot, color, intensity, distance, decay) {
   o.color = new THREE.Color(color); o.intensity = intensity; o.distance = distance; o.decay = decay;
   HOLDERS[slot].push(o); return o;
 }
-const visibleUp = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+const visibleUp = o => { let attached = false; for (let p = o; p; p = p.parent) { if (!p.visible) return false; if (p.isScene) attached = true; } return attached; };
 const _p = new THREE.Vector3();
 export function syncLightPool() {
   for (let i = 0; i < POOL.length; i++) {

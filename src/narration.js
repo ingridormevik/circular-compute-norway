@@ -8,6 +8,7 @@
 // (p from..to), the lines, the sources (cite) and an optional audio file for her own recorded voice (null until she records it; src/voice.js).
 //   cite: { ref } a reference in references.js, { assume, label } a project assumption or exam-case condition
 
+import { EN_LINES, EN_PARTS, EN_TAGS } from './narration_en.js';
 export const CPS = 15, PAD = 1.2;     // the common subtitle guideline for adults (about 15 characters per second), plus a moment to look up                                  // reading speed (characters per second) and the pause after each subtitle
 export const readTime = lines => PAD + lines.join(' ').length / CPS;
 export const REST_SUB = .5, REST_PARA = 1.6, REST_END = 3.5;     // seconds of picture without text after a subtitle, a paragraph, a part
@@ -197,6 +198,14 @@ const ALL = [
   ], 'N1'),
   { id: 'N99', part: 'Circular Compute Norway', key: 'J4', from: .62, to: 1.01, title: true, lines: ['Circular Compute Norway', 'Bygg videre på det vi har. Ikke bygg ned det vi har igjen.'], cite: [], audio: null, dur: 6 },
 ];
+// 8 Dec 2026: English subtitles with ?lang=en (src/narration_en.js; Claude's translation, for Ingrid's approval). The cue ids, order, routes and
+// timing rules stay the same; reading times follow the English text. Without ?lang=en (and in the Node tools) everything stays Norwegian.
+export const LANG = typeof location !== 'undefined' && new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'nb';
+if (LANG === 'en') for (const c of ALL) {
+  if (EN_LINES[c.id]) c.lines = EN_LINES[c.id].slice();
+  if (typeof c.part === 'string' && EN_PARTS[c.part]) c.part = EN_PARTS[c.part];
+  if (typeof c.tag === 'string' && EN_TAGS[c.tag]) c.tag = EN_TAGS[c.tag];
+}
 // the complete documentary: every subtitle except the pitch-only ones
 export const NARRATION = ALL.filter(c => c.only !== 'pitch');
 // every subtitle of both routes (the Archive lists them, marked by route)

@@ -37,9 +37,16 @@ export function buildTerrain(parent, { w = 2600, d = 3100, cz = -650 } = {}) {
   g.computeVertexNormals();
   const mat = new THREE.ShaderMaterial({
     uniforms: { ...U },
-    vertexShader: `varying vec3 vN;${VS_FOG}void main(){vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mv=viewMatrix*w;vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
-    fragmentShader: `${FOG}${NOISE}uniform float time,light;uniform vec3 sunDir,sunCol,skyHor,skyTop;varying vec3 vN;${VS_FOG}
+    vertexShader: `varying vec3 vTerrain;varying vec3 vN;${VS_FOG}void main(){vTerrain=position;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mv=viewMatrix*w;vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
+    fragmentShader: `${FOG}${NOISE}uniform float time,light;uniform vec3 sunDir,sunCol,skyHor,skyTop;varying vec3 vN;varying vec3 vTerrain;${VS_FOG}
     void main(){
+      // Carve the existing mine tunnel out of the landscape. The tunnel's own
+      // floor, walls and vault enclose this void; no camera-dependent set switch.
+      float tunnelSide=abs(vTerrain.z-(${QUARRY.z.toFixed(1)}));
+      if(vTerrain.x<${(QUARRY.x-58+.2).toFixed(1)} && vTerrain.x>${(QUARRY.x-124-.5).toFixed(1)} && tunnelSide<4.65){
+        float tunnelRoof=${(QUARRY.floor+3.2).toFixed(1)}+sqrt(max(0.,4.65*4.65-tunnelSide*tunnelSide));
+        if(vTerrain.y<tunnelRoof)discard;
+      }
       vec3 n=normalize(vN);float h=vW.y,slope=1.-n.y;
       float v=fbm(vW.xz*.012)*.6+fbm(vW.xz*.07)*.25+fbm(vW.xz*.28)*.15;
       vec3 rock=vec3(.16,.15,.14)*(.68+.65*v), moss=vec3(.075,.098,.052)*(.68+.72*v), heath=vec3(.17,.15,.092)*(.68+.62*v), wet=vec3(.06,.06,.055);

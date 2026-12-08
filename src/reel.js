@@ -16,7 +16,8 @@
 import * as THREE from 'three';
 import { clamp, lerp, sstep, V } from './util.js';
 import { SEQ, seqAt } from './subtitles.js';
-import { narrationAt, NARRATION, activeNarration, routeName } from './narration.js';
+import { NARRATION, activeNarration, routeName } from './narration.js';
+import { readingTimeline, progressAt, timelineFraction, sentenceAt } from './narrative_timing.js';
 
 const LANDV = V(1500, 0, -1500);                                   // = rooms_land.js LAND (kept here so the reel does not build the landscape)
 const L = (x, y, z) => V(LANDV.x + x, LANDV.y + y, LANDV.z + z);
@@ -30,7 +31,7 @@ export const REEL = [
   { key: 'R4', room: 4, len: 3.8, env: 7.0, world: 'land', tr: 1.0, pitchSec: 7 },
   { key: 'R5', room: 5, len: 3.8, env: 6.4, world: 'land', tr: 1.1 },     // 3 Dec (Claude, after Codex's Hegreneset reconstruction): warm low afternoon light instead of the North Sea overcast (2.5); geometry unchanged
   { key: 'R7', room: 7, len: 4.4, env: 7.4, world: 'land', tr: 1.1 },
-  { key: 'R8', room: 8, len: 3.8, world: 'hall', tr: .55, cut: true, pitchSec: 12 },
+  { key: 'R8', room: 8, len: 3.8, world: 'hall', tr: .55, pitchSec: 12 },
   { key: 'R9', room: 9, len: 4.4, env: 7.8, world: 'land', tr: .55, cut: true },
   { key: 'J0', sp: [0, 1.74], len: 3.8, world: 'sea', tr: 3.0, via: [L(0, 150, 700), L(-80, 170, 1300), V(400, 160, 600)] },
   { key: 'R6', room: 6, len: 4.2, world: 'sea', tr: .9, hold: 1.6 },
@@ -60,6 +61,8 @@ export function layout(reel = REEL) {
   const pitch = routeName() === 'pitch';
   reel = reel.filter(s => !(pitch && s.pitchSkip)).map(s => ({ ...s, len: pitch ? Math.max(Math.min(s.len, 2.2), needLen(s.key)) : Math.max(s.len, needLen(s.key)), minSec: pitch ? (s.pitchSec ?? s.minSec) : s.minSec }));
   reel.forEach((s, k) => {
+    s.reading = readingTimeline(s.key, s.len);
+    s.len = s.reading.length;
     const tr = k === 0 ? 0 : (s.tr ?? TR);
     segs.push({ ...s, k, t0: g, g0: g + tr, g1: g + tr + s.len }); g += tr + s.len;
   });
@@ -117,12 +120,19 @@ export function buildReel({ route, rooms, journeyEnv = sp => sp }) {
     g = clamp(g, 0, total);
     const s = segAt(g), out = { cam, rooms: new Map(), worlds: new Set([s.world]), seg: s, fade: 0, snap: false };
     if (g >= s.g0 || s.k === 0) {                                  // inside a segment
-      const p = (g - s.g0) / s.len, st = poseOf(s, p, t, A);
+      const p = progressAt(s, (g - s.g0) / s.len), st = poseOf(s, p, t, A);
       cam.pos.copy(A.pos); quatLook(A.pos, A.look, cam.quat); cam.fov = A.fov;
       if (s.room) { out.rooms.set(s.room, st.rp); out.fade = rooms.dipOf(s.room, st.rp); }
+      // Show the hall through the tunnel mouth before crossing the segment boundary.
+      if (s.room === 7 && st.rp >= .70) out.rooms.set(8, 0);
+      // Room 08 starts inside room 07's approach tunnel, before the hall mouth.
+      // Retain that enclosing geometry until the camera is safely inside the hall.
+      if (s.room === 8 && st.rp < .16) out.rooms.set(7, 1);
       Object.assign(out, { p, envSp: st.envSp, sp2: null, w2: 0, micro: st.micro, room: st.room, sea: st.sea, lamp: st.lamp, fade: Math.max(out.fade, st.flash), sp: st.sp, rp: st.rp, jsp: st.jsp, primary: s });
       return out;
     }
+    // Keep narration inside its matching environment; flights are picture-only.
+    out.transition = true;
     // in the transition from the previous segment into s
     const s0 = segs[s.k - 1], u = (g - s.t0) / (s.g0 - s.t0), e = easeIO(u);
     const a = poseOf(s0, 1, t, A), b = poseOf(s, 0, t, B);
@@ -158,10 +168,10 @@ export function buildReel({ route, rooms, journeyEnv = sp => sp }) {
   // Navigation stops (the arrows and the "Hopp til" list): the start of every segment and every narration sequence.
   const gOfRoom = id => { const s = segs.find(x => x.room === id); return s ? s.g0 + .02 : null; };
   function gOfSeq(id, SEQ) {
-    for (const s of segs) if (s.seq) { const i = s.seq.indexOf(id); if (i >= 0) { const from = i === 0 ? 0 : s.seqTo[i - 1]; return s.g0 + (from + .02) * s.len; } }
+    for (const s of segs) if (s.seq) { const i = s.seq.indexOf(id); if (i >= 0) { const from = i === 0 ? 0 : s.seqTo[i - 1]; return s.g0 + timelineFraction(s, from + .02) * s.len; } }
     const q = SEQ.find(x => x.id === id); if (!q || !q.win) return null;
     const mid = (q.win[0] + q.win[1]) / 2;
-    for (const s of segs) if (s.sp && mid >= s.sp[0] && mid <= s.sp[1]) return s.g0 + (q.win[0] + .02 - s.sp[0]) / (s.sp[1] - s.sp[0]) * s.len;
+    for (const s of segs) if (s.sp && mid >= s.sp[0] && mid <= s.sp[1]) return s.g0 + timelineFraction(s, (q.win[0] + .02 - s.sp[0]) / (s.sp[1] - s.sp[0])) * s.len;
     return null;
   }
   // which narration a segment shows at p: a sequence id bound to the room's opening, or null (then the room's own words, or the journey's windows)
@@ -185,7 +195,8 @@ export function buildReel({ route, rooms, journeyEnv = sp => sp }) {
 
   // the subtitle that belongs to the picture: a room's opening carries a narration sequence, then the room's own words; the journey has its windows
   function cueOf(R, shown = -1) {
-    const s = R.primary, n = narrationAt(s.key, s.room ? (R.rp ?? 0) : (R.p ?? (s.sp ? (R.sp - s.sp[0]) / (s.sp[1] - s.sp[0]) : 0)));
+    if (R.transition) return { key: '', transitioning: true };
+    const s = R.primary, n = sentenceAt(s.key, s.room ? (R.rp ?? 0) : (R.p ?? (s.sp ? (R.sp - s.sp[0]) / (s.sp[1] - s.sp[0]) : 0)));
     if (n) return { key: 'n:' + n.id, narr: n };
     if (NARRATION.some(c => c.key === s.key)) return { key: '' };      // a rest in her narration: picture only, no other words fill it
     if (s.room) {

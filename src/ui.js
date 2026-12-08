@@ -10,11 +10,12 @@ import { REFS, ASSUMPTIONS, LEADS, chicagoHtml, assumptionHtml, leadHtml, citeBu
 import { AUDIT, CLASSES, NOT_CHECKED_WHY } from './audit.js';
 import { sourcesHtml, themesNav, technicalHtml } from './archive_editorial.js';
 import { NARRATION_ALL, PITCH } from './narration.js';
+import { sentenceCue } from './narrative_timing.js';
 
 export const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const QS = new URLSearchParams(location.search);
 export const S = {
-  sp: 0, sceneIdx: 0, sceneMix: 0, side: .5, sideT: .5,
+  sp: 0, sceneIdx: 0, sceneMix: 0, side: .5, sideT: .5, seekRevision: 0,
   mode: 'cinematic', clean: false,                          // mode is 'cinematic' or 'archive' (the Archive panel open)
   force: QS.has('sp') ? parseFloat(QS.get('sp')) : null,   // ?sp=3.2 freezes the old journey route at a chapter position (for stills)
   g: 0, gForce: QS.has('g') ? parseFloat(QS.get('g')) : null, // the position in the continuous film, in screens; ?g=12.5 freezes it (stills)
@@ -30,8 +31,12 @@ export function initUI({ reel = null } = {}) {
   // The continuous film: the page is as long as the film (a spacer after her <main>, which stays in the document for Archive and for browsers
   // without WebGL), and the scroll position in window heights is the film position S.g.
   const REELMODE = !!reel && S.force === null;
-  const goG = g => { if (g === null || g === undefined) return; window.scrollTo({ top: g * innerHeight, behavior: RM || S.gForce !== null ? 'auto' : 'smooth' }); };
-  if (REELMODE) { document.body.classList.add('reel'); const sp = $('reel'); if (sp) sp.style.height = ((reel.total + 1) * 100) + 'vh'; }
+  // 8 Dec (Ingrid: "you have to scroll very hard in the beginning"): in the opening (segment R1) one screen of scrolling moves the film twice as far.
+  // Reading time is kept by the reading hold (reading_progression.js); only the scroll distance is shorter. The rest of the film is unchanged.
+  const R1 = reel && reel.segs.find(x => x.key === 'R1'), G1 = R1 ? R1.g0 + R1.len : 0, K1 = .5;
+  const sToG = s => s < G1 * K1 ? s / K1 : s - G1 * K1 + G1, gToS = g => g < G1 ? g * K1 : g - G1 + G1 * K1;
+  const goG = g => { if (g === null || g === undefined) return; S.seekRevision++; window.scrollTo({ top: gToS(g) * innerHeight, behavior: RM || S.gForce !== null ? 'auto' : 'smooth' }); };
+  if (REELMODE) { document.body.classList.add('reel'); const sp = $('reel'); if (sp) sp.style.height = ((gToS(reel.total) + 1) * 100) + 'vh'; }
   const sections = [...document.querySelectorAll('main section')];   // only her nine chapters (the Archive panel must never count as a chapter)
   const chapterEl = $('chapter'), prog = $('progress'), hint = $('hint');
   const counted = new WeakSet();
@@ -73,7 +78,7 @@ export function initUI({ reel = null } = {}) {
   function setChapterLabel(seq) { chapterEl.textContent = seq && seq.n > 0 ? `${pad2(seq.n)} / 16   ${seq.name}` : seq && !seq.title && seq.name ? seq.name : chapterName; }
   function setChapter(i, name) { nearChapter = i; chapterName = name; if (shown < 0) setChapterLabel(null); navEls.forEach((el, k) => { el.classList.toggle('on', k === i); el.title = ''; }); markStations(); }
   function onScroll() {
-    if (REELMODE) { S.g = scrollY / innerHeight; hint.style.opacity = scrollY > 40 ? 0 : 1; return; }
+    if (REELMODE) { const nextG = sToG(scrollY / innerHeight); if (Math.abs(nextG - S.g) > 1.5) S.seekRevision++; S.g = nextG; hint.style.opacity = scrollY > 40 ? 0 : 1; return; }
     if (!centres.length) measure();
     S.sp = S.force !== null ? S.force : computeSp(scrollY);
     prog.style.width = (S.sp / 8 * 100) + '%';
@@ -158,7 +163,7 @@ export function initUI({ reel = null } = {}) {
       return `<div class="ar"><h3>Rom ${pad2(r.id)} · ${r.title} <span class="rs ${r.built ? 'on' : ''}">${r.built ? 'bygget' : 'under utvikling'}</span></h3>${cl.length ? cl.map(claimHtml).join('') : `<p class="cv">Forskningsnotater finnes (emne ${r.notes.join(', ') || '–'}). Ingen påstander er ført inn her ennå, og rommet er ikke bygget.</p>`}</div>`;
     }).join('');
     $('archiveCompare').innerHTML = compareHtml();
-    $('archiveAssume').innerHTML = `<p class="cv">Forutsetningene er ikke kilder. De fiktive vilkårene fra eksamenscaset, prosjektets egne illustrerende forutsetninger og sammenligningsgrunnlag står hver for seg.</p>` + ASSUMPTIONS.map(assumptionHtml).join('');
+    $('archiveAssume').innerHTML = `<p class="cv">Forutsetningene er ikke kilder. De fiktive vilkårene fra eksamenscaset, prosjektets egne illustrerende forutsetninger og forslag, sammenligningsgrunnlag og de åpne spørsmålene en mulighetsstudie må besvare står hver for seg.</p>` + ASSUMPTIONS.map(assumptionHtml).join('');
     $('archiveAudit').innerHTML = auditHtml();
     $('archiveRefs').innerHTML = sourcesHtml();   // 3 Dec: the editorial Archive (themes, expandable entries); the old list below is kept for reference
     if (false) $('archiveRefs').innerHTML = `<p class="cv">Chicago, forfatter–år. Bibliografisk kontroll og type belegg står hver for seg: en kilde kan ha riktig bibliografi og likevel være operatørens egne opplysninger. Tilgangsdato står bare på kilder som er åpnet. Ufullstendige oppføringer er merket.</p>` + refGroups().map(g => `<h4 class="grp">${g.title}</h4>${g.ids.map(chicagoHtml).join('') || '<p class="cv">Ingen.</p>'}`).join('');
@@ -241,12 +246,9 @@ export function initUI({ reel = null } = {}) {
   // the small tag above a subtitle: what kind of statement it is (existing project, assumption, proposal); empty for her own story
   const subKick = subsEl.querySelector('.kick') || subsEl.insertBefore(Object.assign(document.createElement('span'), { className: 'kick' }), subsEl.firstChild);
   function paint(lines, cites, o = {}) {
-    // on a narrow screen (a phone) the two lines of a subtitle flow as one paragraph, so the browser wraps them evenly (no ragged four-line stacks)
-    // 2 Dec (her check of the rendered stills: three and four visual lines): a subtitle is always ONE flowing paragraph, so the browser wraps it once
-    // within the subtitle width; pre-broken lines wrapped again inside each line. The rendered line count is measured by tools/sub_lines.mjs.
-    // On a phone (measured: 26 subtitles took 3-4 lines at 390 px) a two-line subtitle is shown as two short pages, one after the other.
-    let pages = null;
-    if (!o.title && lines.length > 1) { if (innerWidth < 700 && !INSTANT() && !RM) { pages = lines.slice(); lines = [pages[0]]; } else lines = [lines.join(' ')]; }
+    // Keep every word present throughout the cue, including short pinned pitch windows.
+    // Delayed mobile pagination could outlive the cue and silently lose its second half.
+    if (!o.title && lines.length > 1) lines = [lines.join(' ')];
     subsEl.dataset.shade = o.shade ?? 0; subsEl.classList.toggle('title', !!o.title);
     subKick.textContent = o.tag || ''; subKick.classList.toggle('on', !!o.tag);
     subP.forEach((p, i) => { p.textContent = lines[i] || ''; p.classList.remove('off'); });
@@ -256,9 +258,6 @@ export function initUI({ reel = null } = {}) {
     show(0);
     for (let i = 1; i < lines.length; i++) { if (inst) show(i); else lineTimers.push(setTimeout(() => show(i), 1100 * i)); }
     if (cites) { if (inst) subCites.classList.add('on'); else lineTimers.push(setTimeout(() => subCites.classList.add('on'), 1100 * lines.length + 400)); }
-    // the second page on a phone: after the first has been read (15 characters per second, at least 2.2 s), it fades into the second
-    if (pages) { const t1 = Math.max(2200, pages[0].length / 15 * 1000 + 900);
-      lineTimers.push(setTimeout(() => { subP[0].classList.remove('on'); lineTimers.push(setTimeout(() => { subP[0].textContent = pages[1]; subP[0].classList.add('on'); }, 650)); }, t1)); }
   }
   function citesHtml(s) {
     return (s.cite || []).map(c => c.ref ? citeButton(c.ref) : c.assume ? `<button type="button" class="cite" data-assume="${c.assume}" aria-label="${esc(c.label)}. Åpner Archive">${esc(c.label)}</button>` : `<span class="cite tag">${esc(c.label)}</span>`).join('');
@@ -287,7 +286,7 @@ export function initUI({ reel = null } = {}) {
   }
   // The continuous film: one cue at a time ({ key, seq } a narration sequence, or { key, room, info } a room's own words), with the same rules as
   // before: a new cue must be stable for 220 ms, and follows the previous one by at least 1.8 s, so a fling shows only where it lands.
-  let cueShown = '', cueCand = null, cueSince = 0, cueCur = null;
+  let cueShown = '', cueCand = null, cueSince = 0, cueCur = null, displayedNarration = null;
   function renderRoom(c) {
     const d = c.info, sub = ROOM_SUBS[d.title], first = d.claims && d.claims[0];
     const btn = d.compare ? `<button type="button" class="cite" data-compare="1">Sammenligningen i Archive</button>` : '';
@@ -299,18 +298,24 @@ export function initUI({ reel = null } = {}) {
     lastCommit = performance.now(); const my = ++tok, prev = cueShown; cueShown = c.key;
     shown = c.seq ? seqs.findIndex(s => s.id === c.seq) : -1;
     hereRoom = c.room ?? (shown >= 0 ? (seqs[shown].room ?? null) : null); markStations();
-    const go = () => { if (my !== tok) return; if (!c.key) { clearLines(true); setChapterLabel(null); return; } if (c.narr) { paint(c.narr.lines, citesHtml(c.narr), { shade: c.narr.title ? 2 : 1, title: !!c.narr.title, tag: c.narr.tag }); chapterEl.textContent = c.narr.part; } else if (c.seq) renderSeq(shown); else renderRoom(c); };
+    const go = () => { if (my !== tok) return; displayedNarration = c.narr || null; if (!c.key) { clearLines(true); setChapterLabel(null); return; } if (c.narr) { paint(c.narr.lines, citesHtml(c.narr), { shade: c.narr.title ? 2 : 1, title: !!c.narr.title, tag: c.narr.tag }); chapterEl.textContent = c.narr.part; } else if (c.seq) renderSeq(shown); else renderRoom(c); };
     dispatchEvent(new CustomEvent('narration', { detail: c.narr || null }));       // the optional recorded voice (src/voice.js) follows the committed cue
     if (INSTANT()) { clearLines(true); go(); return; }
     clearLines(false);
-    if (prev && c.key) setTimeout(go, 650); else go();
+    if (c.narr) go(); else if (prev && c.key) setTimeout(go, 650); else go();
   }
   function updateCue(c) {
+    c = sentenceCue(c);
+    // Clear unrelated text immediately while a rapid seek settles.
+    if (displayedNarration && (c.transitioning || (c.key && (!c.narr || c.narr.key !== displayedNarration.key)))) {
+      clearLines(true); subP.forEach(p => { p.textContent = ''; }); subKick.textContent = ''; subCites.replaceChildren();
+      displayedNarration = null; cueShown = ''; shown = -1; ++tok;
+    }
     if (!bootEl.classList.contains('gone')) return;
     const now = performance.now();
     if (cueCand === null || c.key !== cueCand) { cueCand = c.key; cueSince = now; cueCur = c; }
     if (cueCand === cueShown) return;
-    const settle = INSTANT() ? 0 : 220, gap = INSTANT() ? 0 : (cueShown && cueCand ? 1800 : 0);
+    const settle = INSTANT() ? 0 : 220, gap = INSTANT() || c.narr ? 0 : (cueShown && cueCand ? 1800 : 0);
     if (now - cueSince >= settle && now - lastCommit >= gap) commitCue(cueCur);
   }
   // inside a forced room (stills and tests) the room's own words are the subtitle, with a "Kilder" button that opens Archive at the claim
@@ -357,6 +362,15 @@ export function initUI({ reel = null } = {}) {
     setMenu(false);
   });
 
+  // ---- subtitle language (8 Dec): Norwegian, or English with ?lang=en (src/narration_en.js); switching reloads, like the versions below ----
+  const langEl = $('langList');
+  if (langEl) {
+    const curL = QS.get('lang') === 'en' ? 'en' : 'nb';
+    langEl.querySelectorAll('button').forEach(b => { if (b.dataset.lang === curL) b.setAttribute('aria-current', 'true'); });
+    langEl.addEventListener('click', e => { const b = e.target.closest('button[data-lang]'); if (!b || b.dataset.lang === curL) { setMenu(false); return; }
+      const q = new URLSearchParams(location.search); q.delete('lang'); if (b.dataset.lang === 'en') q.set('lang', 'en');
+      location.href = location.pathname + (q.toString() ? '?' + q : ''); });
+  }
   // ---- the two versions (2 Dec): the pitch (?pitch=1) and the full documentary, the same page and world; switching reloads from the start ----
   const routeEl = $('routeList');
   if (routeEl) {

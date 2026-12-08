@@ -63,7 +63,8 @@ export const REFS = {
     type: 'report', evid: 'REG', role: 'primary', bib: 'verified', opened: true, read: '3. desember 2026', use: ['pitch', 'reflection', 'archive'], text: 'OSPAR Commission 1998',
     author: 'OSPAR Commission', year: '1998', title: 'OSPAR Decision 98/3 on the Disposal of Disused Offshore Installations', container: 'Ministerial Meeting of the OSPAR Commission, Sintra, 22–23 juli 1998 (OSPAR 98/14/01, Annex 33). Offisielt vedtak',
     url: 'https://www.ospar.org/documents?v=6875',
-    note: 'Punkt 1: «"disused offshore installation" means an offshore installation, which is neither a. serving the purpose of offshore activities for which it was originally placed within the maritime area, nor b. serving another legitimate purpose in the maritime area authorised or regulated by the competent authority of the relevant Contracting Party». Punkt 2: «The dumping, and the leaving wholly or partly in place, of disused offshore installations within the maritime area is prohibited.» En installasjon som tjener et annet legitimt formål, godkjent eller regulert av myndighetene, regnes altså ikke som «disused». Gjenbruk forutsetter en slik godkjenning; den er ikke automatisk tillatt, og et offshore datasenter har ingen slik godkjenning.',
+    note: 'Punkt 1: «"disused offshore installation" means an offshore installation, which is neither a. serving the purpose of offshore activities for which it was originally placed within the maritime area, nor b. serving another legitimate purpose in the maritime area authorised or regulated by the competent authority of the relevant Contracting Party». Punkt 2: «The dumping, and the leaving wholly or partly in place, of disused offshore installations within the maritime area is prohibited.» En installasjon som tjener et annet legitimt formål, godkjent eller regulert av myndighetene, regnes altså ikke som «disused».',
+    limit: 'Gjenbruk forutsetter en slik godkjenning; den er ikke automatisk tillatt, og et offshore datasenter har ingen slik godkjenning.',
   },
   OSPAR_2024: {
     type: 'report', evid: 'REG', role: 'primary', bib: 'verified', opened: true, read: '3. desember 2026', use: ['pitch', 'reflection', 'archive'], text: 'OSPAR Commission 2024',
@@ -122,7 +123,7 @@ export const REFS = {
     author: 'Chertow, Marian R.', year: '2000', title: 'Industrial Symbiosis: Literature and Taxonomy', journal: 'Annual Review of Energy and the Environment', vol: '25', issue: '1', pages: '313–337',
     url: 'https://doi.org/10.1146/annurev.energy.25.1.313',
     via: 'Bibliografiske opplysninger kontrollert mot Crossref (DOI-registeret) 30. november 2026.',
-    gap: 'Verken sammendraget eller hovedteksten er lest: forlagets side (Annual Reviews) svarte med HTTP 403, og DOI-registeret ble bare brukt til bibliografiske felt. Sammendraget gjenstår å lese.',
+    gap: 'Hovedteksten er ikke lest, fordi forlagets side (Annual Reviews) svarte med HTTP 403. Sammendraget er lest 7. desember 2026 i OpenAlex-oppføringen for DOI-en: tradisjonelt atskilte virksomheter utveksler materialer, energi, vann og biprodukter, og geografisk nærhet er en nøkkel.',
     note: 'Teoretisk grunnlag for industriell symbiose. Ikke empirisk belegg for dette prosjektet.',
   },
   HEEREMA: {
@@ -221,12 +222,13 @@ export const REFS = {
     url: 'https://no.wikipedia.org/wiki/H%C3%A6ggernes_valsem%C3%B8lle',
     note: 'Tertiærkilde. Oppgir nedleggelse i 1992 og andre årstall for flere bygninger enn Byantikvaren (Gamle mølle 1860, Gamle kornsilo 1899, Nye kornsilo 1943 til 1952, Nye mølle 1970).',
     gap: 'Forfatter er ikke oppgitt. Bruk bare til å vise uenigheten mellom kildene.',
-  },  // ---- not opened here: kept incomplete, with what each entry rests on ----
+  },  // ---- 7 Dec 2026: EQUINOR opened (docs/portfolio-2026-12-05/package/SOURCE_VERIFICATION_2026-12-07.md); the rest not opened here ----
   EQUINOR: {
-    type: 'press', evid: 'OPR', role: 'primary', bib: 'unverified', opened: false, use: ['archive'], text: 'Equinor 2021',
-    author: 'Equinor', year: '2021', title: '[tittel ikke hentet]', date: '', site: '', url: '',
-    via: 'Kontrollert i Ingrids egen gjennomgang 30. november 2026: fjerningskontrakten gikk til Heerema, som også installerte Heimdal-plattformen i 1985. Ikke åpnet her.',
-    gap: 'Tittel, dato og adresse er ikke hentet.',
+    type: 'press', evid: 'OPR', role: 'primary', bib: 'verified', opened: true, read: '7. desember 2026', use: ['archive'], text: 'Equinor 2021',
+    author: 'Equinor', year: '2021', title: 'Life of Heimdal gas centre extended to 2023', date: 'Nyhet, 17. juni 2021', site: 'equinor.com',
+    url: 'https://www.equinor.com/news/archive/20210617-heimdal-extended-2023',
+    note: 'Lest på siden 7. desember 2026: kontraktene for fjerning gikk til Heerema, «the same company that installed the Heimdal platform on the field in 1985». Driften ble forlenget «to 2023», og plattformene skulle fjernes «in the period 2025-2027».',
+    gap: 'Operatørens egen opplysning fra 2021. Store norske leksikon (oppdatert 2. september 2026) oppgir at plattformene planlegges fjernet innen utløpet av 2028.',
   },
   NORSKPETROLEUM_VALHALL: {
     type: 'web', evid: 'STA', role: 'primary', bib: 'verified', opened: true, read: '3. desember 2026', use: ['archive'], text: 'Norsk Petroleum u.å.',
@@ -237,27 +239,54 @@ export const REFS = {
   },
   DCD_ORCADIAN_JUL: {
     type: 'web', evid: 'MED', role: 'secondary', bib: 'unverified', opened: false, use: ['archive'], text: 'DatacenterDynamics 2026a',
-    author: 'DatacenterDynamics', year: '2026a', title: '[tittel ikke hentet]', date: 'Juli 2026', site: '', url: '',
-    via: 'Kontrollert i Ingrids egen gjennomgang: planen om et gassdrevet offshore datasenter ble lagt fram i juli 2026. Ikke åpnet her.',
-    gap: 'Tittel, forfatter, dato og adresse er ikke hentet. Den foreslåtte kapasiteten på 200 MW er en foreslått kapasitet, ikke installert eller i drift.',
+    author: 'DatacenterDynamics', year: '2026a', title: 'UK oil and gas firm plots 200MW gas powered offshore data center in North Sea', date: 'Juli 2026', site: 'DatacenterDynamics',
+    url: 'https://www.datacenterdynamics.com/en/news/uk-oil-and-gas-firm-plots-200mw-gas-powered-offshore-data-center-in-north-sea/',
+    via: 'Kontrollert i Ingrids egen gjennomgang: planen om et gassdrevet offshore datasenter ble lagt fram i juli 2026. Tittel og adresse er hentet fra et søkeresultat 7. desember 2026. Siden svarte HTTP 403 og er ikke åpnet her.',
+    gap: 'Forfatter og eksakt dato er ikke hentet. Den foreslåtte kapasiteten på 200 MW er en foreslått kapasitet, ikke installert eller i drift. Selskapet har ikke tatt en investeringsbeslutning.',
   },
   DCD_ORCADIAN_OKT: {
     type: 'web', evid: 'MED', role: 'secondary', bib: 'unverified', opened: false, use: ['archive'], text: 'DatacenterDynamics 2026b',
-    author: 'DatacenterDynamics', year: '2026b', title: '[tittel ikke hentet]', date: 'Oktober 2026', site: '', url: '',
-    via: 'Kontrollert i Ingrids egen gjennomgang: Orcadian Energy avsluttet i oktober 2026 avtalen med en ikke navngitt amerikansk operatør. Ikke åpnet her.',
-    gap: 'Tittel, forfatter, dato og adresse er ikke hentet. Årsaken til at avtalen ble avsluttet er ikke undersøkt og ikke oppgitt her.',
+    author: 'DatacenterDynamics', year: '2026b', title: 'Orcadian Energy terminates data center agreement for North Sea gas field - report', date: 'Oktober 2026', site: 'DatacenterDynamics',
+    url: 'https://www.datacenterdynamics.com/en/news/orcadian-energy-terminates-data-center-agreement-for-north-sea-gas-field-report/',
+    via: 'Kontrollert i Ingrids egen gjennomgang: Orcadian Energy avsluttet i oktober 2026 avtalen med en ikke navngitt amerikansk operatør. Tittel og adresse er hentet fra et søkeresultat 7. desember 2026. Siden svarte HTTP 403 og er ikke åpnet her.',
+    gap: 'Forfatter og eksakt dato er ikke hentet. Selskapets børsmelding «Termination of joint development agreement» (5. oktober 2026) er bare sett som søkesammendrag: der er avtalen inngått 2. september 2026, og omfang og tidsplan passet ikke partnerens prioriteringer. Én sekundærkilde oppgir juli.',
   },
   TECHRADAR_AIKIDO: {
     type: 'web', evid: 'MED', role: 'secondary', bib: 'unverified', opened: false, use: ['archive'], text: 'TechRadar 2026',
     author: 'TechRadar', year: '2026', title: '[tittel ikke hentet]', site: 'TechRadar', url: '',
     via: 'Kontrollert i Ingrids egen gjennomgang: selskapet planla å teste en prototype på 100 kW utenfor norskekysten i Nordsjøen. Sekundærkilde, ikke åpnet her.',
-    gap: 'Tittel, forfatter, dato og adresse er ikke hentet.',
+    gap: 'Tittel, forfatter, dato og adresse er ikke hentet. Et søk 7. desember 2026 fant ingen TechRadar-artikkel om Aikido. Den opprinnelige reportasjen er IEEE Spectrum (Alexander C. Kaufman, «This Offshore Wind Turbine Will House a Data Center», 3. mars 2026), åpnet 7. desember 2026. Ingen kilde sier at prototypen er satt ut.',
   },
   TECHSPOT_AIKIDO: {
     type: 'web', evid: 'MED', role: 'secondary', bib: 'unverified', opened: false, use: ['archive'], text: 'TechSpot 2026',
     author: 'TechSpot', year: '2026', title: '[tittel ikke hentet]', site: 'TechSpot', url: '',
     via: 'Nevnt i Ingrids egen gjennomgang som sekundærkilde for Aikido. Ikke åpnet her.',
     gap: 'Tittel, forfatter, dato og adresse er ikke hentet.',
+  },
+  // ---- post-exam research, 7 Dec 2026 (Ingrid approved decision 8; docs/portfolio-2026-12-05/package/SOURCE_VERIFICATION_2026-12-07.md §6).
+  //      Kept apart: regulation (OSPAR_*, PETROL) / peer-reviewed history (JORGENSEN_2012) / legal interpretation, not binding (JUR) /
+  //      open questions and the project's proposed use (ASSUMPTIONS, groups 'open' and 'project'). Not part of the submitted exam. ----
+  OWIC_2026: {
+    type: 'report', evid: 'JUR', role: 'primary', bib: 'verified', opened: true, read: '7. desember 2026', use: ['archive'], text: 'OWIC 2026',
+    author: 'Offshore Wind Industry Council (OWIC)', year: '2026', title: '1d Offshore Structure Repurposing Roadmap', container: 'OWEC Strategic Compensation Studies, rapport nr. 08. Utarbeidet av GoBe Consultants og Pinsent Masons LLP for programmet Offshore Wind Evidence and Change, ledet av The Crown Estate. Endelig utkast 20. februar 2026',
+    url: 'https://owic.org.uk/media/sgdjgcpk/18754_offshore-ans-repurposing_v4-1.pdf',
+    note: 'Lagt til etter eksamen, kildeverifisering 7. desember 2026. Kapittel 4.1 (trykte s. 23–25) siterer forbudet i punkt 2 og definisjonen i punkt 1 i OSPAR 98/3: en installasjon er «disused» bare hvis den ikke tjener «another legitimate purpose in the maritime area authorised or regulated by the competent authority». Forfatternes juridiske vurdering er at en plattform som tas i bruk til et nytt, godkjent formål (her kunstige hekkestrukturer for sjøfugl), ikke vil være en «disused offshore installation», og at et dispensasjonsvedtak etter vedtaket da ikke blir aktuelt. En aktuell industriell og juridisk parallell til Circular Compute Norways spørsmål om alternativ bruk.',
+    limit: 'En juridisk tolkning fra et advokatfirma i et britisk program, ikke en rettsavgjørelse og ikke OSPARs eget standpunkt. Dokumentet er et utkast, og første fase i veikartet er nettopp å bekrefte tolkningen. Gjenbruken gjelder naturkompensasjon, ikke datasentre. Kilden sier ingenting om at et offshore datasenter vil regnes som et godkjent formål.',
+  },
+  JORGENSEN_2012: {
+    type: 'article', evid: 'FOR', role: 'primary', bib: 'verified', opened: true, read: '7. desember 2026', use: ['archive'], text: 'Jørgensen 2012',
+    author: 'Jørgensen, Dolly', year: '2012', title: 'OSPAR’s Exclusion of Rigs-to-Reefs in the North Sea', journal: 'Ocean & Coastal Management', vol: '58', pages: '57–61',
+    url: 'https://doi.org/10.1016/j.ocecoaman.2011.12.012',
+    via: 'Lest i forfatterens aksepterte manuskript (dolly.jorgensenweb.net). Bibliografiske opplysninger kontrollert mot OpenAlex 7. desember 2026.',
+    note: 'Lagt til etter eksamen, kildeverifisering 7. desember 2026. Historisk studie: Greenpeaces protest mot senkingen av Brent Spar i 1995 førte til OSCOM-vedtak 95/1, som Norge og Storbritannia ikke sluttet seg til, og deretter til OSPAR 98/3 i juli 1998. Norge og Storbritannia godtok 98/3 fordi unntakene gjorde forbudet akseptabelt. Forfatteren argumenterer for en vurdering fra sak til sak av gjenbruk som kunstige rev.',
+    limit: 'Fagfellevurdert, men fra 2012. Handler om å etterlate konstruksjoner som rev, ikke om ny aktiv bruk som et datasenter. Gir bakgrunn for hvorfor gjenbruk av installasjoner i havet er politisk følsomt.',
+  },
+  THOMMESSEN_2022: {
+    type: 'web', evid: 'JUR', role: 'secondary', bib: 'verified', opened: true, read: '7. desember 2026', use: ['archive'], text: 'Thommessen 2022',
+    author: 'Advokatfirmaet Thommessen', year: '2022', title: 'Legal Framework of Petroleum Activity on the Norwegian Continental Shelf', date: 'Artikkel, 5. april 2022', site: 'thommessen.no',
+    url: 'https://www.thommessen.no/en/news/legal-framework-of-petroleum-activity-on-the-norwegian-continental-shelf',
+    note: 'Lagt til etter eksamen, kildeverifisering 7. desember 2026. Departementet kan beslutte «further use of the facilities as host infrastructure for other license groups or for other non-petroleum specific uses», og fastsetter vedtak om disponering og frist. Etter et salg av en lisensandel blir den tidligere rettighetshaveren sekundært ansvarlig for avviklingskostnadene («will remain secondarily liable for decommissioning costs»).',
+    limit: 'Et advokatfirmas oversikt, ikke selve loven (se petroleumsloven 1996). Drøfter ikke hva som skjer når en tredjepart overtar en innretning til bruk utenfor petroleumsvirksomheten, eller hvem som da bærer fjerningsansvaret.',
   },
 };
 
@@ -277,6 +306,13 @@ export const ASSUMPTIONS = [
   { id: 'pilot-energy', group: 'project', label: 'Årlig strømforbruk ved kontinuerlig full last', value: '2,628 GWh', text: 'Utledet: 300 kW × 8 760 timer = 2 628 000 kWh = 2,628 GWh. Illustrerende, ikke en prognose for driften.' },
   { id: 'bench-pue', group: 'benchmark', label: 'Lefdals oppgitte PUE 1,08 til 1,15', value: '1,08 til 1,15', ref: 'LEFDAL', text: 'Sammenligningsgrunnlag fra en operatør, oppgitt av operatøren selv og ikke uavhengig målt. Ikke en forutsetning for dette prosjektet.' },
   { id: 'commercial', group: 'project', label: 'Prognoser for kommersielle scenarioer', value: null, text: 'Konseptuell forretningsmodell. Inntekter, kostnadsbesparelser og lønnsomhet er ennå ikke beregnet.' },
+  // 7 Dec 2026, post-exam (decision 8): the project's proposed use and the questions only a feasibility study can answer.
+  // group 'open' = an open question. Not a source, not an assumption with a value.
+  { id: 'proposed-use', group: 'project', label: 'Foreslått anvendelse: et datasenter i en eksisterende offshoreinstallasjon', text: 'Prosjektets eget forslag. Regelverket gir grunnlag for å undersøke godkjent alternativ bruk (OSPAR 98/3 punkt 1, petroleumsloven § 5-1). Ingen kilde bekrefter at et datasenter vil bli godkjent som slik bruk.' },
+  { id: 'open-approval', group: 'open', label: 'Godkjenning', text: 'Vil myndighetene regne et datasenter som «another legitimate purpose», slik at installasjonen ikke er «disused» etter OSPAR 98/3? OWIC 2026 tolker definisjonen slik for et annet formål, men tolkningen er ikke bekreftet.' },
+  { id: 'open-ownership', group: 'open', label: 'Overdragelse av eierskap', text: 'Hvordan kan en innretning overdras fra rettighetshaverne til en virksomhet utenfor petroleumsvirksomheten, og på hvilke vilkår?' },
+  { id: 'open-environment', group: 'open', label: 'Miljøansvar', text: 'Hvem har ansvaret for miljøovervåking og for virkningene av varme og drift i havet, og hvordan skal det dokumenteres?' },
+  { id: 'open-removal', group: 'open', label: 'Ansvaret for endelig fjerning', text: 'Hvem bærer kostnaden og ansvaret for å fjerne installasjonen når den nye bruken tar slutt? Thommessen 2022 beskriver tidligere rettighetshaveres sekundære ansvar etter et salg, men ikke en overtakelse til annen bruk.' },
 ];
 
 // Unverified research leads: found through search or cited in the chapter texts, but the source itself was NOT opened.
@@ -285,9 +321,6 @@ export const LEADS = [
   { id: 'abo-silo', label: 'ABO Plan og Arkitektur, «Møllekvartalet, Gamle silo» (oppslag, PDF, 1. november 2021)', url: 'https://abo-ark.no/wp-content/uploads/2022/01/211101-mollekvartalet-gamle-silo-oppslag.pdf', note: 'Adressen svarte 404 (ikke funnet) 1. desember 2026. Ikke åpnet.' },
   { id: 'bergen-hegreneset', label: 'Bergen kommune, «Hegreneset, reguleringsplan»', url: 'https://www.bergen.kommune.no/hvaskjer/kunngjoringer/hegreneset-reguleringsplan', note: 'Fra et søkeresultat: bystyret skal ha vedtatt en detaljregulering 29.04.2025 som omdanner næringsareal til bolig, og Møllekvartalet og Gamle silo skal bestå. Siden svarte 404 1. desember 2026 og er ikke åpnet.' },
   { id: 'aikido-original', label: 'Aikido, selskapets egen kunngjøring av prototypen på 100 kW', url: '', note: 'Ikke hentet. TechRadar og TechSpot er sekundærkilder. Kunngjøringen skal hentes før noe om Aikido regnes som dokumentert.' },
-  { id: 'owic', label: 'OWIC, offshore repurposing roadmap (PDF)', url: 'https://owic.org.uk/media/sgdjgcpk/18754_offshore-ans-repurposing_v4-1.pdf', note: 'Funnet som søkesammendrag. Gjelder tolkningen av «another legitimate purpose».' },
-  { id: 'jorgensen', label: 'Jorgensen, om OSPARs unntak og rigs-to-reefs (PDF)', url: 'https://dolly.jorgensenweb.net/files/Jorgensen-OSPARs_exclusion.pdf', note: 'Funnet som søkesammendrag.' },
-  { id: 'thommessen', label: 'Thommessen, Legal framework of petroleum activity on the Norwegian continental shelf', url: 'https://www.thommessen.no/en/news/legal-framework-of-petroleum-activity-on-the-norwegian-continental-shelf', note: 'Funnet som søkesammendrag. Gjelder ansvar ved tredjepart.' },
   { id: 'nexstep', label: 'Nexstep, Re-use and decommissioning report 2024 (PDF)', url: 'https://www.nexstep.nl/wp-content/uploads/2024/06/NEXSTEP-Re-use-Decommissioning-report-2024.pdf', note: 'Presedenssøk, søkesammendrag.' },
   { id: 'chalmers', label: 'Chalmers, livsløpsstudie av plattformfjerning', url: '', note: 'Bare omtalt i et sammendrag. Ingen adresse ført inn, ikke åpnet.' },
   { id: 'dck', label: 'Data Center Knowledge, om Lefdal i en tidligere olivingruve', url: 'https://www.datacenterknowledge.com/sustainability/massive-six-story-data-center-in-a-norwegian-mine-comes-online', note: 'Sammendrag. Gruvehistorikken og åpningsåret 2017 er ikke kontrollert mot Lefdal selv.' },
@@ -308,12 +341,12 @@ export const USE = { pitch: 'pitch', reflection: 'refleksjonen', archive: 'det i
 export const EVID = {
   HIS: 'Historisk dokumentasjon',
   STA: 'Offisiell statistikk', ANA: 'Bestilt analyse', REG: 'Regelverk', FOR: 'Fagfellevurdert forskning', PRE: 'Preprint, ikke fagfellevurdert',
-  OPR: 'Operatørens egne opplysninger', POL: 'Annonsert politikk', MED: 'Sekundær pressedekning',
+  OPR: 'Operatørens egne opplysninger', POL: 'Annonsert politikk', MED: 'Sekundær pressedekning', JUR: 'Juridisk tolkning, ikke bindende',
 };
 
 // The reference-list line, by publication type: journal names and standalone report titles in italics, article, page and news titles in guillemets.
 function body(r, showUrl = true) {
-  const a = r.author ? `${esc(r.author)}.` : '', y = r.year.endsWith('.') ? esc(r.year) : `${esc(r.year)}.`, read = r.opened && r.read ? ` Lest ${esc(r.read)}.` : '';
+  const a = r.author ? `${esc(r.author)}${/[.]$/.test(r.author) ? '' : '.'}` : '', y = r.year.endsWith('.') ? esc(r.year) : `${esc(r.year)}.`, read = r.opened && r.read ? ` Lest ${esc(r.read)}.` : '';
   const link = r.url && showUrl ? ` <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.url)}</a>` : '';
   const dt = r.date ? ` ${esc(r.date)}.` : '', site = r.site ? ` ${esc(r.site)}.` : '';
   switch (r.type) {
@@ -339,7 +372,7 @@ export function chicagoHtml(id) {
 }
 
 export function assumptionHtml(a) {
-  const kind = a.group === 'case' ? 'Fiktivt vilkår i eksamenscaset' : a.group === 'benchmark' ? 'Sammenligningsgrunnlag' : 'Prosjektforutsetning, illustrerende';
+  const kind = a.group === 'case' ? 'Fiktivt vilkår i eksamenscaset' : a.group === 'benchmark' ? 'Sammenligningsgrunnlag' : a.group === 'open' ? 'Åpent spørsmål for mulighetsstudien' : a.id === 'proposed-use' ? 'Prosjektets forslag' : 'Prosjektforutsetning, illustrerende';
   const val = a.value === null ? '<span class="lv">verdi ikke satt</span>' : a.value ? `<span class="lv">${esc(a.value)}</span>` : '';
   return `<article class="cl as" id="as-${a.id}" tabindex="-1"><div class="cl-h"><span class="st st-ASM">${kind}</span>${val}</div><p><b>${esc(a.label)}.</b> ${esc(a.text)}</p>${a.ref ? `<p class="cv">Kilde for sammenligningen: <a href="#ref-${a.ref}" data-ref="${a.ref}">${esc(inText(a.ref))}</a></p>` : ''}</article>`;
 }

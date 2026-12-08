@@ -3,9 +3,10 @@
 import * as THREE from 'three';
 import { clamp } from './util.js';
 import { U } from './shared.js';
+import { monotoneMap, mapAt } from './monotone_map.js';
 import { buildRoom06 } from './room06.js';
 import { buildRoom10 } from './room10.js';
-import { LAND_ROOMS } from './rooms_land.js';
+import { LAND_ROOMS, show as showLand } from './rooms_land.js';
 import { HYDRO_ROOMS } from './rooms_hydro.js';
 import { FUTURE_ROOMS, buildRoom12 } from './rooms_future.js';
 import { buildRoom11 } from './room11.js';
@@ -44,7 +45,16 @@ export function createRooms(scene, core, P, sea) {
     if (mods[id]) return mods[id];
     const make = FACTORIES[id]; if (!make) return null;
     const m = mods[id] = make();
-    tracks[id] = { keys: m.keys, pos: new THREE.CatmullRomCurve3(m.keys.map(k => k.pos.clone().add(m.origin)), false, 'centripetal'), look: new THREE.CatmullRomCurve3(m.keys.map(k => k.look.clone().add(m.origin)), false, 'centripetal') };
+    tracks[id] = { keys: m.keys, pos: new THREE.CatmullRomCurve3(m.keys.map(k => k.pos.clone().add(m.origin)), false, 'centripetal'), look: new THREE.CatmullRomCurve3(m.keys.map(k => k.look.clone().add(m.origin)), false, 'centripetal'), timeMap: null, fovMap: null };
+    // Centripetal segments have unequal physical speeds even at equal curve parameters. Use distance along the same curve; preserve every key pose.
+    // Codex (4-5 Dec) did this for rooms 5 and 7; portfolio pass (5 Dec): every room with a moving camera, so no room jolts at its keys.
+    // A camera that does not move (total length ~0) or keys out of order keep the old mapping.
+    { const tr = tracks[id], steps = 512, times = m.keys.map(k => k.sp);
+      if (m.keys.length > 2 && times.every((t, i) => !i || t > times[i - 1])) {
+        tr.pos.arcLengthDivisions = (m.keys.length - 1) * steps;
+        const lengths = tr.pos.getLengths(), L = lengths.at(-1);
+        if (L > 1e-3) { tr.timeMap = monotoneMap(times, m.keys.map((_, i) => lengths[i * steps] / L)); tr.fovMap = monotoneMap(times, m.keys.map(k => k.fov)); }
+      } }
     return m;
   }
   EAGER.forEach(ensure);
@@ -108,10 +118,10 @@ export function createRooms(scene, core, P, sea) {
   function applyCamera(camera, dt) {
     const tr = tracks[S.id], K = tr.keys, n = K.length; let k = 0;
     while (k < n - 2 && S.rp >= K[k + 1].sp) k++;
-    const a = K[k], b = K[k + 1], t = clamp((S.rp - a.sp) / (b.sp - a.sp), 0, 1), u = (k + t) / (n - 1);
+    const a = K[k], b = K[k + 1], t = clamp((S.rp - a.sp) / (b.sp - a.sp), 0, 1), u = tr.timeMap ? tr.pos.getUtoTmapping(mapAt(tr.timeMap, S.rp)) : (k + t) / (n - 1);
     tr.pos.getPoint(u, tmpP); tr.look.getPoint(u, tmpL);
     camera.position.copy(tmpP); camera.lookAt(tmpL);
-    const fov = a.fov + (b.fov - a.fov) * t; if (Math.abs(camera.fov - fov) > .01) { camera.fov += (fov - camera.fov) * clamp(dt * 3, 0, 1); camera.updateProjectionMatrix(); }
+    const fov = tr.fovMap ? mapAt(tr.fovMap, S.rp) : a.fov + (b.fov - a.fov) * t; if (Math.abs(camera.fov - fov) > .01) { camera.fov += (fov - camera.fov) * clamp(dt * 3, 0, 1); camera.updateProjectionMatrix(); }
   }
   // For stills and tests: enter a room at once at a given position, without the cut.
   function force(id, rp = 0) {
@@ -140,9 +150,9 @@ export function createRooms(scene, core, P, sea) {
     ensure(id);
     const tr = tracks[id], K = tr.keys, n = K.length; let k = 0;
     while (k < n - 2 && rp >= K[k + 1].sp) k++;
-    const a = K[k], b = K[k + 1], t = clamp((rp - a.sp) / (b.sp - a.sp), 0, 1), u = (k + t) / (n - 1);
+    const a = K[k], b = K[k + 1], t = clamp((rp - a.sp) / (b.sp - a.sp), 0, 1), u = tr.timeMap ? tr.pos.getUtoTmapping(mapAt(tr.timeMap, rp)) : (k + t) / (n - 1);
     tr.pos.getPoint(u, pos); tr.look.getPoint(u, look);
-    return a.fov + (b.fov - a.fov) * t;
+    return tr.fovMap ? mapAt(tr.fovMap, rp) : a.fov + (b.fov - a.fov) * t;
   }
   // Show and animate exactly the rooms in `want` (Map id -> rp); every other built room is hidden and suspended. Leaving rooms are handled
   // first, so a land room that leaves cannot hide the landscape another land room still needs.
@@ -150,6 +160,9 @@ export function createRooms(scene, core, P, sea) {
   function drive(want, t) {
     for (const id of [...live]) if (!want.has(id)) { hideRoom(+id); live.delete(id); }
     for (const [id, rp] of want) { const m = ensure(id); if (!m) continue; m.group.visible = true; m.update(t, rp); live.add(id); }
+    // The mine approach and hall share one physical tunnel. Decide the shared
+    // landscape after both updates, so the hall cannot switch it off mid-entry.
+    if (want.has(7)) showLand(scene, true);
   }
   const infoOf = (id, rp) => ensure(id).info(rp);
   const dipOf = (id, rp) => { const m = ensure(id); return m.dip ? m.dip(rp) : 0; };

@@ -37,12 +37,22 @@ export function buildRoom10(scene, sea) {
   // a flat, silty patch of seabed under the structure, lit around the drone's lamp
   const siltMat = new THREE.ShaderMaterial({
     uniforms: { ...U },
-    vertexShader: `varying vec3 vN;${VS_FOG}void main(){vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mv=viewMatrix*w;vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
-    fragmentShader: `${FOG}${NOISE}varying vec3 vN;${VS_FOG}${LAMP}
+    vertexShader: `varying vec3 vN;varying float vR;${VS_FOG}void main(){vN=normalize(mat3(modelMatrix)*normal);vR=length(position.xz);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mv=viewMatrix*w;vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
+    // 8 Dec (Ingrid: "her er det rart"): seen from the pull-back at the end of the room, the patch's rim was a hard, stair-stepped dark edge on
+    // the pale sea floor. The patch now thins out between 20 and 60 m from the structure, so the sea floor takes over without an edge.
+    fragmentShader: `${FOG}${NOISE}varying vec3 vN;varying float vR;${VS_FOG}${LAMP}
     void main(){vec3 c=vec3(.13,.12,.10)*(.55+.8*fbm(vW.xz*.8));c*=vec3(.3)+lampL(vN);
-      gl_FragColor=vec4(fog(c,vD),1.);}`,
+      gl_FragColor=vec4(fog(c,vD),1.-smoothstep(20.,60.,vR));}`,
+    transparent: true, depthWrite: false,
   });
-  const patch = new THREE.Mesh(new THREE.CircleGeometry(140, 72).rotateX(-Math.PI / 2), siltMat); group.add(patch);
+  // 5 Dec (portfolio): the patch is flat round the structure and then follows the drawn sea floor (+25 cm) outward if that floor rises above it.
+  // The black slabs after the lift were the shared sea floor rising through the flat patch; the main fix is the dip in sea.js.
+  const patchGeo = new THREE.RingGeometry(.01, 140, 96, 48).rotateX(-Math.PI / 2);
+  { const pa = patchGeo.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i), r = Math.hypot(x, z), w = THREE.MathUtils.smoothstep(r, 9, 26);
+      pa.setY(i, w * Math.max(0, seabedHeight(R10.x + x - 40, R10.z + z) - R10.y + .25)); }   // the drawn floor (sea.js: mesh at x + 40, dipped near here)
+    patchGeo.computeVertexNormals(); }
+  siltMat.polygonOffset = true; siltMat.polygonOffsetFactor = -1; siltMat.polygonOffsetUnits = -4;   // the patch wins over the sea floor below it
+  const patch = new THREE.Mesh(patchGeo, siltMat); group.add(patch);
   const pyramid = new THREE.Group(); group.add(pyramid); pyramid.position.y = .05;
 
   /* ---------- panels: one merged geometry, with the documented cover as a vertex attribute ---------- */

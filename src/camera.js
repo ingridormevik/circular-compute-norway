@@ -23,6 +23,9 @@ const K = (sp, pos, look, fov = 40) => ({ sp, pos: V(...pos), look: V(...look), 
 const KM = (sp, pos, look, fov = 50) => ({ sp, pos: V(M0.x + pos[0], M0.y + pos[1], M0.z + pos[2]), look: V(M0.x + look[0], M0.y + look[1], M0.z + look[2]), fov });
 
 export const CUT_IN = 5.72, CUT_OUT = 6.10;
+// the pipe entry (6 Dec), see buildCamera; k374dy raises the 3.74 key (the turn toward the outlet) by 1.3 m so the camera clears the dome's shoulder.
+// tools/check_pipe_entry.mjs: dome 0.51, nozzle 0.48, collar 0.50, pipe wall 0.65 m (the exam path went 1.06 m through the closed nozzle)
+const ENTRY = { k374dy: 1.3, spk: 3.752, side: -.3, back: 1.1, up: 1.5, fwd: 2.5, up0: .4 };
 
 export function buildCamera(P) {
   const N = P.NODE, CP = P.CP, pipeKeys = [];
@@ -47,7 +50,18 @@ export function buildCamera(P) {
     // through), then closer, turning toward the outlet where the supply pipe begins. The pipe entry (3.74) is unchanged.
     K(3.5, [CP.x - 2, CP.y + 3, CP.z + 13], [CP.x - 1.5, CP.y + .4, CP.z], 46),
     K(3.64, [CP.x + 5, CP.y + 1.6, CP.z + 9], [CP.x + 8.5, CP.y + .8, CP.z + 1], 48),
-    K(3.74, [CP.x + 6.5, CP.y + .5, CP.z + 4], [CP.x + 12, CP.y + .8, CP.z], 52),
+    K(3.74, [CP.x + 6.5, CP.y + .5 + ((globalThis.__ENTRY ?? ENTRY).k374dy || 0), CP.z + 4], [CP.x + 12, CP.y + .8, CP.z], 52),
+    // 5 Dec (portfolio): line up with the pipe's axis just before its mouth, so the camera enters through the middle of the flanged collar;
+    // it used to come in from the side and grazed the rim. 6 Dec: 3 m back put the key on the far side of the heat exchanger's dome, and the
+    // camera flew through the dome on its way there (a white screen for about 1.5 s in the motion preview; tools/check_pipe_entry.mjs).
+    // The outlet nozzle (closed, radius 1.1) also sits on the pipe's axis right in front of the mouth, so a run-up along the axis passes through
+    // it. ENTRY: the key `back` m before the mouth and `up` m above the axis (over the nozzle, inside the collar's opening); the first pipe key
+    // `fwd` m inside the mouth and `up0` m above the axis. Chosen with tools/check_pipe_entry.mjs (every solid part clear by at least 0.35 m).
+    ...(() => { const E = globalThis.__ENTRY ?? ENTRY; if (E.none) return [];
+      const s0 = P.supplyCurve.getPointAt(0), t0 = P.supplyCurve.getTangentAt(0), up = V(0, 1, 0).addScaledVector(t0, -t0.y).normalize(), side = up.clone().cross(t0).normalize().multiplyScalar(-1);   // side: toward +z, where the camera comes from
+      const a = s0.clone().addScaledVector(t0, -E.back).addScaledVector(up, E.up).addScaledVector(side, E.side || 0), b = s0.clone().addScaledVector(t0, E.fwd).addScaledVector(up, E.up0);
+      pipeKeys[0].pos = b;
+      return [K(E.spk || 3.765, [a.x, a.y, a.z], [s0.x + t0.x * 6, s0.y + t0.y * 6, s0.z + t0.z * 6], 56)]; })(),
     ...pipeKeys,
     K(4.5, [N.x - 2, N.y, N.z], [N.x + 9, N.y + 4, N.z + 8], 62),
     K(4.7, [N.x + 14, N.y + 6, N.z + 14], [N.x, N.y, N.z], 52),

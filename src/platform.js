@@ -374,8 +374,19 @@ export function buildPlatforms(scene) {
 
   // Stands under the supply pipe
   const stands = new THREE.InstancedMesh(new THREE.BoxGeometry(1.4, 1, 1.4), steel, 8);
-  for (let i = 0; i < 8; i++) { const p = supplyCurve.getPointAt((i + 1) / 9), sb = seabedHeight(p.x, p.z), hgt = Math.max(1, p.y - PIPE_R - sb); dm.position.set(p.x, sb + hgt / 2 - .2, p.z); dm.rotation.set(0, 0, 0); dm.scale.set(1, hgt + .4, 1); dm.updateMatrix(); stands.setMatrixAt(i, dm.matrix); }
+  // 5 Dec (portfolio): a stand never reaches above the pipe's underside (where the pipe ran low, the 1 m minimum pushed the box up through the
+  // pipe wall: dark squares inside the pipe); each stand is turned with the pipe and sunk into the seabed instead
+  for (let i = 0; i < 8; i++) { const p = supplyCurve.getPointAt((i + 1) / 9), tg = supplyCurve.getTangentAt((i + 1) / 9), sb = seabedHeight(p.x, p.z), topY = p.y - PIPE_R - .08, botY = sb - .8, hgt = Math.max(.2, topY - botY);
+    dm.position.set(p.x, botY + hgt / 2, p.z); dm.rotation.set(0, Math.atan2(-tg.z, tg.x), 0); dm.scale.set(1, hgt, 1); dm.updateMatrix(); stands.setMatrixAt(i, dm.matrix); }
   stands.frustumCulled = false; scene.add(stands);
+  // flanged collars where the pipe leaves the heat exchanger and where it meets the heat-use node: the open mouth reads as a fitted joint
+  // (the camera still flies through it) instead of a cut tube end glowing orange
+  { const collarGeo = new THREE.CylinderGeometry(PIPE_R + .22, PIPE_R + .22, 1.6, 28, 1, true), flangeGeo = new THREE.TorusGeometry(PIPE_R + .26, .16, 8, 28), up = V(0, 1, 0);
+    const collarMat = pipeMat;   // the pipe's own underwater shading and fog (a standard material drew pale white down here)
+    for (const [u, dir] of [[0, 1], [1, -1]]) { const p = supplyCurve.getPointAt(u), tg = supplyCurve.getTangentAt(u), q = new THREE.Quaternion().setFromUnitVectors(up, tg);
+      const collar = new THREE.Mesh(collarGeo, collarMat);
+      collar.quaternion.copy(q); collar.position.copy(p).addScaledVector(tg, .5 * dir); scene.add(collar);
+      for (const off of [-.3, 1.3]) { const f = new THREE.Mesh(flangeGeo, collarMat); f.quaternion.copy(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), tg)); f.position.copy(p).addScaledVector(tg, off * dir); scene.add(f); } } }
 
   // Warm particles carried along the supply pipe (path in a uniform array, so the motion costs no CPU).
   const NP = 33, path = []; for (let i = 0; i < NP; i++) path.push(supplyCurve.getPointAt(i / (NP - 1)));

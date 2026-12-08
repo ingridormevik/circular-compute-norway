@@ -149,7 +149,8 @@ export function buildRoom03(scene) {
   // lights: warm bulbs on the trusses (beads) and two point lights; the dials of the switchboard glow
   const bulbs = []; for (let i = 0; i < 6; i++) { const z = 10 - i * 6; for (const x of [-3, 3]) bulbs.push({ p: [x, 5.6, z - 1], s: .8, c: [1, .72, .38] }); }
   hall.add(beadPoints(bulbs, beadMaterial({ base: 1.9 })));
-  const L1 = pooled(2, 0xffb066, 0, 20, 1.5), L2 = pooled(3, 0xffb066, 0, 20, 1.5);   // borrowed from the fixed light pool (lightpool.js) L1.position.set(-2, 5.2, 2); L2.position.set(2, 5.2, -9); hall.add(L1, L2);
+  const L1 = pooled(2, 0xffb066, 0, 20, 1.5), L2 = pooled(3, 0xffb066, 0, 20, 1.5);   // borrowed from the fixed light pool (lightpool.js)
+  L1.position.set(-2, 5.2, 2); L2.position.set(2, 5.2, -9); hall.add(L1, L2);
   const tmp = V();
   const spin = [[drive, 1], [fly, 1], [turb.userData.runner, 1], [gen.userData.drum, 1], [exc.userData.drum, 1]];
   function update(t, rp) {
