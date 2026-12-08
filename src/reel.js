@@ -169,9 +169,17 @@ export function buildReel({ route, rooms, journeyEnv = sp => sp }) {
   const gOfRoom = id => { const s = segs.find(x => x.room === id); return s ? s.g0 + .02 : null; };
   function gOfSeq(id, SEQ) {
     for (const s of segs) if (s.seq) { const i = s.seq.indexOf(id); if (i >= 0) { const from = i === 0 ? 0 : s.seqTo[i - 1]; return s.g0 + timelineFraction(s, from + .02) * s.len; } }
-    const q = SEQ.find(x => x.id === id); if (!q || !q.win) return null;
+    const q = SEQ.find(x => x.id === id); if (!q) return null;
+    // 8 Dec (Ingrid: fix "Hopp til"): a sequence bound to a room (01-05, 08-12) has no journey window; it starts where its room starts
+    if (!q.win) return q.room ? gOfRoom(q.room) : null;
     const mid = (q.win[0] + q.win[1]) / 2;
     for (const s of segs) if (s.sp && mid >= s.sp[0] && mid <= s.sp[1]) return s.g0 + timelineFraction(s, (q.win[0] + .02 - s.sp[0]) / (s.sp[1] - s.sp[0])) * s.len;
+    // a window between two journey segments: in the film that stretch is a room. P1 "Forslaget" (the steel stays, the deck is rebuilt) is room 13, "Fra oljeplattform til datasenter"
+    const GAP_ROOM = { P1: 13 };
+    if (GAP_ROOM[id] && gOfRoom(GAP_ROOM[id]) !== null) return gOfRoom(GAP_ROOM[id]);
+    let best = null, bd = Infinity;
+    for (const s of segs) if (s.sp) { const d = mid < s.sp[0] ? s.sp[0] - mid : mid > s.sp[1] ? mid - s.sp[1] : 0; if (d < bd) { bd = d; best = s; } }
+    if (best) return best.g0 + timelineFraction(best, Math.max(0, Math.min(1, (mid - best.sp[0]) / (best.sp[1] - best.sp[0]))) + (mid < best.sp[0] ? .002 : -.002)) * best.len;
     return null;
   }
   // which narration a segment shows at p: a sequence id bound to the room's opening, or null (then the room's own words, or the journey's windows)

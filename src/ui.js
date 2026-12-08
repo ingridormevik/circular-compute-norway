@@ -9,7 +9,27 @@ import { SEQ, seqAt, activeSeq, ROOM_SUBS } from './subtitles.js';
 import { REFS, ASSUMPTIONS, LEADS, chicagoHtml, assumptionHtml, leadHtml, citeButton, refGroups, inText } from './references.js';
 import { AUDIT, CLASSES, NOT_CHECKED_WHY } from './audit.js';
 import { sourcesHtml, themesNav, technicalHtml } from './archive_editorial.js';
-import { NARRATION_ALL, PITCH } from './narration.js';
+import { NARRATION_ALL, PITCH, LANG } from './narration.js';
+// 8 Dec (Ingrid: "the UI is not translated to English"): the interface follows the subtitle language (?lang=en); the Archive's research text stays Norwegian
+const EN = LANG === 'en', tr = (nb, en) => EN ? en : nb;
+const UI_EN = [
+  ['#boot span', 'Loading the sea'], ['#soundBtn', 'Sound off'], ['#menuBtn', 'Menu'], ['#archiveClose', 'Close'], ['#hint', 'Scroll'],
+  ['#proto', 'A research communication prototype, not a validated engineering simulation.'], ['#rooms12 .lbl', 'The rooms · from past to future'],
+  ['#roomBack', '← Back to the journey'], ['#roomScrubWrap > span', 'Scroll or drag'], ['#lab-dc', 'Heat exchanger · illustration'], ['#lab-fish', 'Possible heat recipient'],
+  ['#menu h3:nth-of-type(1)', 'Jump to'], ['#menu h3:nth-of-type(2)', 'Version'], ['#menu h3:nth-of-type(4)', 'Sources'],
+  ['#menu .note', 'Keys: A opens Archive, M this menu, N shows the navigation, H hides everything, left and right arrows jump between the sequences, Esc closes. You can also move the pointer to the edge of the screen, or tap the top or bottom of a touch screen.'],
+  ['#archive .amast h2', 'Source archive'], ['#sec-refs', 'The sources'], ['#sec-rooms', 'The claims in the rooms'], ['#sec-assume', 'The project assumptions'], ['#sec-compare', 'Comparison, room 06'], ['#sec-seq', 'The narrative'], ['#sec-chapters', 'The chapter texts on the page'], ['#sec-tech', 'Technical research register'], ['#sec-key', 'Key'], ['#sec-audit', 'Source review 30 November 2026'], ['#sec-leads', 'Unopened research leads'], ['#sec-techlog', 'Retrieval log per source'],
+];
+function translateUI() {
+  if (!EN) return;
+  document.documentElement.lang = 'en';
+  for (const [sel, t] of UI_EN) { const e = document.querySelector(sel); if (e) e.textContent = t; }
+  const r = document.querySelectorAll('#routeList button');
+  if (r[0]) r[0].innerHTML = 'Pitch<small>about 7 minutes</small>'; if (r[1]) r[1].innerHTML = 'Full documentary<small>about 16.5 minutes</small>';
+  const a = document.getElementById('archiveBtn'); if (a) a.innerHTML = 'Archive<small>Texts, sources, assumptions and source review (in Norwegian)</small>';
+  const m = document.getElementById('menu'); if (m) m.setAttribute('aria-label', 'Menu');
+  const sb = document.getElementById('soundBtn'); if (sb) sb.title = 'Sound (S)';
+}
 import { sentenceCue } from './narrative_timing.js';
 
 export const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -28,6 +48,7 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 const pad2 = n => String(n).padStart(2, '0');
 
 export function initUI({ reel = null } = {}) {
+  translateUI();
   // The continuous film: the page is as long as the film (a spacer after her <main>, which stays in the document for Archive and for browsers
   // without WebGL), and the scroll position in window heights is the film position S.g.
   const REELMODE = !!reel && S.force === null;
@@ -35,7 +56,9 @@ export function initUI({ reel = null } = {}) {
   // Reading time is kept by the reading hold (reading_progression.js); only the scroll distance is shorter. The rest of the film is unchanged.
   const R1 = reel && reel.segs.find(x => x.key === 'R1'), G1 = R1 ? R1.g0 + R1.len : 0, K1 = .5;
   const sToG = s => s < G1 * K1 ? s / K1 : s - G1 * K1 + G1, gToS = g => g < G1 ? g * K1 : g - G1 + G1 * K1;
-  const goG = g => { if (g === null || g === undefined) return; S.seekRevision++; window.scrollTo({ top: gToS(g) * innerHeight, behavior: RM || S.gForce !== null ? 'auto' : 'smooth' }); };
+  const goG = g => { if (g === null || g === undefined) return; S.seekRevision++; window.scrollTo({ top: gToS(g) * innerHeight, behavior: 'auto' }); };
+  // 8 Dec (Hopp til): a jump sets the scroll position at once; the film then flies there by itself (reading_progression.js lets a navigation
+  // through). A smooth page scroll used to drag the film through every sentence in between, each held for its reading time.
   if (REELMODE) { document.body.classList.add('reel'); const sp = $('reel'); if (sp) sp.style.height = ((gToS(reel.total) + 1) * 100) + 'vh'; }
   const sections = [...document.querySelectorAll('main section')];   // only her nine chapters (the Archive panel must never count as a chapter)
   const chapterEl = $('chapter'), prog = $('progress'), hint = $('hint');
@@ -73,7 +96,7 @@ export function initUI({ reel = null } = {}) {
   const tag = r => !r.built ? ' · kommer' : DRAFT_ROOMS.includes(r.id) ? ' · utkast' : '';   // rooms seen only with ?draft=1 are marked as drafts
   track.innerHTML = ROOMS.map(r => `<button data-room="${r.id}" class="${r.built ? 'built' : 'soon'}" aria-label="Rom ${r.id}: ${r.title}${r.built ? '' : ' (kommer)'}"><i></i>${pad2(r.id)}<span class="tip">${pad2(r.id)} · ${r.title}${tag(r)}</span></button>`).join('');
   const stations = [...track.querySelectorAll('button')];
-  stations.forEach(b => b.onclick = () => { const r = ROOMS.find(x => x.id === +b.dataset.room); if (REELMODE) { goG(reel.gOfRoom(r.id)); return; } if (r.built) dispatchEvent(new CustomEvent('openroom', { detail: r.id })); else toast(`Rom ${pad2(r.id)} · ${r.title} er ikke bygget ennå`); });
+  stations.forEach(b => b.onclick = () => { const r = ROOMS.find(x => x.id === +b.dataset.room); if (REELMODE) { goG(reel.gOfRoom(r.id)); return; } if (r.built) dispatchEvent(new CustomEvent('openroom', { detail: r.id })); else toast(tr(`Rom ${pad2(r.id)} · ${r.title} er ikke bygget ennå`, `Room ${pad2(r.id)} · ${r.title} is not built yet`)); });
   function markStations() { stations.forEach((b, k) => { const r = ROOMS[k]; b.classList.toggle('here', hereRoom === r.id); b.classList.toggle('near', hereRoom === null && r.chapters.includes(nearChapter)); }); }
   function setChapterLabel(seq) { chapterEl.textContent = seq && seq.n > 0 ? `${pad2(seq.n)} / 16   ${seq.name}` : seq && !seq.title && seq.name ? seq.name : chapterName; }
   function setChapter(i, name) { nearChapter = i; chapterName = name; if (shown < 0) setChapterLabel(null); navEls.forEach((el, k) => { el.classList.toggle('on', k === i); el.title = ''; }); markStations(); }
@@ -105,7 +128,7 @@ export function initUI({ reel = null } = {}) {
   // visitor's first click, key or touch (browsers allow sound only after one), unless the visitor has switched it off; S and «Lyd» switch it.
   let soundOn = false, soundTouched = false;
   const soundBtn = document.getElementById('soundBtn');
-  function setSound(v) { soundOn = v; dispatchEvent(new CustomEvent('soundtoggle', { detail: soundOn })); if (soundBtn) { soundBtn.textContent = soundOn ? 'Lyd på' : 'Lyd av'; soundBtn.setAttribute('aria-pressed', String(soundOn)); } }
+  function setSound(v) { soundOn = v; dispatchEvent(new CustomEvent('soundtoggle', { detail: soundOn })); if (soundBtn) { soundBtn.textContent = soundOn ? tr('Lyd på', 'Sound on') : tr('Lyd av', 'Sound off'); soundBtn.setAttribute('aria-pressed', String(soundOn)); } }
   function toggleSound() { soundTouched = true; setSound(!soundOn); }
   if (soundBtn) soundBtn.addEventListener('click', e => { e.stopPropagation(); toggleSound(); });
   const firstGesture = e => { if (e && e.key && e.key.toLowerCase() === 's') return; if (!soundTouched && !soundOn && !MANUAL) setSound(true); removeEventListener('pointerdown', firstGesture); removeEventListener('keydown', firstGesture); removeEventListener('touchstart', firstGesture); };
@@ -289,10 +312,10 @@ export function initUI({ reel = null } = {}) {
   let cueShown = '', cueCand = null, cueSince = 0, cueCur = null, displayedNarration = null;
   function renderRoom(c) {
     const d = c.info, sub = ROOM_SUBS[d.title], first = d.claims && d.claims[0];
-    const btn = d.compare ? `<button type="button" class="cite" data-compare="1">Sammenligningen i Archive</button>` : '';
-    const src = first ? `<button type="button" class="cite" data-claim="${first}" aria-label="Kilder til dette. Åpner Archive">Kilder</button>` : '';
+    const btn = d.compare ? `<button type="button" class="cite" data-compare="1">${tr('Sammenligningen i Archive', 'The comparison in Archive')}</button>` : '';
+    const src = first ? `<button type="button" class="cite" data-claim="${first}" aria-label="${tr('Kilder til dette. Åpner Archive', 'Sources for this. Opens Archive')}">${tr('Kilder', 'Sources')}</button>` : '';
     paint(sub ? sub.lines : [d.text], btn + src, { shade: c.room === 6 ? 2 : 1 });
-    const m = ROOMS.find(r => r.id === c.room); chapterEl.textContent = m ? `Rom ${pad2(c.room)} · ${m.title}` : 'Byggesekvensen · illustrasjon';
+    const m = ROOMS.find(r => r.id === c.room); chapterEl.textContent = m ? `${tr('Rom', 'Room')} ${pad2(c.room)} · ${m.title}` : tr('Byggesekvensen · illustrasjon', 'The construction sequence · illustration');
   }
   function commitCue(c) {
     lastCommit = performance.now(); const my = ++tok, prev = cueShown; cueShown = c.key;
@@ -322,8 +345,8 @@ export function initUI({ reel = null } = {}) {
   addEventListener('roomtext', e => {
     const d = e.detail; roomSub = true; ++tok;
     const first = d.claims && d.claims[0];
-    const btn = d.compare ? `<button type="button" class="cite" data-compare="1">Sammenligningen i Archive</button>` : '';
-    const src = first ? `<button type="button" class="cite" data-claim="${first}" aria-label="Kilder til dette. Åpner Archive">Kilder</button>` : '';
+    const btn = d.compare ? `<button type="button" class="cite" data-compare="1">${tr('Sammenligningen i Archive', 'The comparison in Archive')}</button>` : '';
+    const src = first ? `<button type="button" class="cite" data-claim="${first}" aria-label="${tr('Kilder til dette. Åpner Archive', 'Sources for this. Opens Archive')}">${tr('Kilder', 'Sources')}</button>` : '';
     clearLines(INSTANT());
     const go = () => paint(d.lines, btn + src, { shade: d.id === 6 ? 2 : 1 });   // room 06 is a bright amber sea: measured p95 background 0.51
     if (INSTANT()) go(); else setTimeout(go, 400);
@@ -357,7 +380,7 @@ export function initUI({ reel = null } = {}) {
   seqListEl.addEventListener('click', e => {
     const b = e.target.closest('button[data-seq]'); if (!b) return;
     const s = SEQ.find(x => x.id === b.dataset.seq);
-    if (!s.active) { toast(`Sekvens ${s.id} · ${s.name} er klargjort, men vises først når bildet er bygget`); return; }
+    if (!s.active) { toast(tr(`Sekvens ${s.id} · ${s.name} er klargjort, men vises først når bildet er bygget`, `Sequence ${s.id} · ${s.name} is prepared, but appears only when its picture is built`)); return; }
     if (REELMODE) goG(reel.gOfSeq(s.id, SEQ)); else goSp((s.win[0] + s.win[1]) / 2);
     setMenu(false);
   });
@@ -392,7 +415,7 @@ export function initUI({ reel = null } = {}) {
     else if (k === 'm') setMenu(!menuEl.classList.contains('open'));
     else if (k === 'n') revealUI(6000);
     else if (k === 'p') bodyCl.toggle('perf');
-    else if (k === 's') { toggleSound(); toast(soundOn ? 'Lyd på' : 'Lyd av'); }
+    else if (k === 's') { toggleSound(); toast(soundOn ? tr('Lyd på', 'Sound on') : tr('Lyd av', 'Sound off')); }
     else if (k === 'escape') { if (S.mode === 'archive') closeArchive(); else setMenu(false); }
     else if ((k === 'arrowright' || k === 'arrowleft') && (REELMODE || !inRoom) && !overlay) { goSeq(k === 'arrowright' ? 1 : -1); e.preventDefault(); }
   });

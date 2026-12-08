@@ -116,7 +116,9 @@
   #roomScrub::-moz-range-thumb{width:9px;height:9px;border-radius:50%;background:#D9BD84;border:1px solid #0B0D0C;cursor:pointer}
   /* ---------- the quiet chrome: hidden while you look, shown when the pointer, a finger or the keyboard goes to an edge ---------- */
   #brand,#chapter,#nav,#rooms12,#proto,#roomBar,#roomScrubWrap{opacity:0;pointer-events:none;transition:opacity .45s ease}   /* never visibility:hidden, so Tab can still reach the buttons */
-  #hint,#progress{display:none}
+  #progress{display:none}
+  /* 8 Dec (Ingrid: "I really just need a scroll indicator"): the Scroll hint is back, at the very bottom (below the subtitles, which sit at least 120 px up); it fades once you scroll (ui.js) */
+  #hint{bottom:22px}
   body.edge-ui #brand,body.edge-ui #chapter,body.edge-ui #nav,body.edge-ui #rooms12,body.edge-ui #roomBar,body.edge-ui #roomScrubWrap,body.edge-ui #proto,body.proto-on #proto{opacity:1}
   body.edge-ui #rooms12,body.edge-ui #roomBar,body.edge-ui #roomScrubWrap{pointer-events:auto}
   #menuBtn{opacity:.8;transition:opacity .45s ease} body.edge-ui #menuBtn,#menuBtn:hover,#menuBtn:focus-visible{opacity:1}
