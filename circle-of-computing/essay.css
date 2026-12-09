@@ -1,0 +1,84 @@
+/* Circle of Computing: Circular Compute Norway's palette and type (Cormorant Garamond, ivory on near-black, gold accents).
+   9 Dec: one stage. A single picture frame stays on screen and cross-fades between pictures; her text is one continuous column that never
+   changes side. Wide screens: the frame fills the right of the screen and dissolves into the dark behind the text. Phones: the frame fills the
+   screen, the text rises over it with breathing room between the pictures. */
+@font-face{font-family:"Cormorant Garamond";font-style:normal;font-weight:400;font-display:swap;src:url("../assets/fonts/cormorant-garamond-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Cormorant Garamond";font-style:italic;font-weight:400;font-display:swap;src:url("../assets/fonts/cormorant-garamond-latin-400-italic.woff2") format("woff2")}
+@font-face{font-family:"Cormorant Garamond";font-style:normal;font-weight:500;font-display:swap;src:url("../assets/fonts/cormorant-garamond-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Cormorant Garamond";font-style:italic;font-weight:500;font-display:swap;src:url("../assets/fonts/cormorant-garamond-latin-500-italic.woff2") format("woff2")}
+:root{--bg:#0B0D0C;--ink:#E8E1D2;--muted:#A99F8B;--gold:#D9BD84;--serif:"Cormorant Garamond",Georgia,serif}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);font-size:clamp(19px,1.4vw,24px);line-height:1.64;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+p{margin:0 0 1.15em}
+
+/* ---------- NO / EN, top right, in the experience's style ---------- */
+.langsw{position:fixed;top:14px;right:16px;z-index:20;padding:2px 8px;border-radius:20px;background:rgba(11,13,12,.85);box-shadow:0 0 18px 10px rgba(11,13,12,.85);font-size:15px;letter-spacing:.1em;color:var(--muted);text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.langsw button{background:none;border:0;color:var(--muted);font:inherit;letter-spacing:inherit;cursor:pointer;padding:4px 6px}
+.langsw button[aria-pressed="true"]{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
+.langsw button:hover,.langsw button:focus-visible{color:var(--gold)}
+
+/* ---------- the opening: the film, the title in the picture ---------- */
+.hero{position:relative;height:100vh;height:100svh;min-height:520px;overflow:hidden}
+.hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.04);will-change:transform}
+.hero-shade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(11,13,12,0) 30%,rgba(11,13,12,.55) 100%),linear-gradient(to bottom,rgba(11,13,12,.15),rgba(11,13,12,0) 35%,rgba(11,13,12,1) 100%)}
+.hero-title{position:absolute;left:0;right:0;bottom:15vh;text-align:center;padding:0 6vw;text-shadow:0 1px 3px rgba(11,13,12,.95),0 0 24px rgba(11,13,12,.7)}
+.hero h1{margin:0;font-weight:400;font-size:clamp(46px,7.6vw,124px);line-height:1.02;letter-spacing:.01em;animation:rise 2.4s ease both .3s}
+.tagline{margin:.5em 0 0;font-style:italic;font-size:clamp(20px,2.1vw,32px);animation:rise 2.4s ease both .9s}
+.byline{margin:1.1em 0 0;font-size:15px;letter-spacing:.08em;color:var(--muted);animation:rise 2.4s ease both 1.4s}
+.scroll-cue{position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);margin:0;font-style:italic;font-size:15px;color:var(--muted);letter-spacing:.1em;animation:breathe 3.6s ease-in-out infinite 2.4s;opacity:0}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes breathe{0%,100%{opacity:0}50%{opacity:.8}}
+
+/* ---------- the stage: one frame, pictures cross-fade ---------- */
+.story{position:relative}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;z-index:0}
+.layer{position:absolute;margin:0;inset:0;opacity:0;transition:opacity 1.8s ease;pointer-events:none}
+.layer.on{opacity:1}
+.layer img,.layer video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--pos,50% 50%);transform:scale(calc(1.08 - .08 * var(--p,0)));will-change:transform}
+.layer.photo img{filter:saturate(.9) brightness(.92)}
+.layer::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(11,13,12,.85) 0%,rgba(11,13,12,0) 28%),linear-gradient(to bottom,rgba(11,13,12,.7) 0%,rgba(11,13,12,0) 18%)}
+.layer figcaption{position:absolute;z-index:1;font-size:14px;line-height:1.5;color:#CFC6B4;text-shadow:0 1px 2px rgba(0,0,0,.85)}
+.who{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#D3BE93;margin-bottom:.3em}
+.layer.film .who{color:#93BDB6}
+.credit{display:block;margin-top:.35em;font-style:italic;opacity:.85}
+
+/* ---------- her text: one column ---------- */
+.flow{position:relative;z-index:1;margin-top:-100vh;margin-top:-100svh}
+.beat{padding:42vh 0 38vh}
+.beat:first-child{padding-top:30vh}
+.beat.last{padding-bottom:30vh}
+h2{font-weight:400;font-size:clamp(30px,2.7vw,46px);line-height:1.14;margin:1.2em 0 .7em;color:var(--ink)}
+.beat > h2:first-child{margin-top:0}
+.links{font-style:italic}
+.choice{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.25em}
+.choice:hover,.choice:focus-visible{color:var(--gold)}
+.motto{font-style:italic;font-size:clamp(30px,3vw,50px);line-height:1.25;margin-bottom:.8em}
+.sign{margin-top:2.4em;font-size:15px;letter-spacing:.08em;color:var(--muted)}
+.flow p,.flow h2{opacity:0;transform:translateY(18px);transition:opacity 1.3s ease,transform 1.5s ease}
+.flow .in{opacity:1;transform:none}
+
+/* wide screens: the frame on the right dissolves into the dark behind the text column on the left */
+@media (min-width:900px){
+  .layer{left:0;-webkit-mask-image:linear-gradient(to right,rgba(0,0,0,0) 0,rgba(0,0,0,.22) 18%,rgba(0,0,0,.32) 34%,#000 58%);mask-image:linear-gradient(to right,rgba(0,0,0,0) 0,rgba(0,0,0,.22) 18%,rgba(0,0,0,.32) 34%,#000 58%)}
+  .layer figcaption{right:3.2vw;bottom:4.2vh;max-width:25rem;text-align:right}
+  .flow{width:46%;padding:0 3vw 0 7vw}
+  .flow p,.flow h2{max-width:34rem}
+  .flow p{text-shadow:0 1px 3px rgba(11,13,12,.9)}
+}
+/* phones: the frame fills the screen; the text rises over a darkened picture, the picture breathes between the passages */
+@media (max-width:899px){
+  .layer figcaption{left:6vw;right:6vw;bottom:3.5vh;font-size:12.5px}
+  .flow{padding:0}
+  /* the picture alone first, then her passage on a dark band that rises over it */
+  .beat{margin-top:85vh;padding:14vh 7vw 14vh;background:linear-gradient(to bottom,rgba(11,13,12,0) 0,rgba(11,13,12,.97) 12vh,rgba(11,13,12,.97) calc(100% - 12vh),rgba(11,13,12,0) 100%)}
+  .beat:first-child{margin-top:45vh}
+  .beat.last{padding-bottom:20vh;margin-bottom:0;background:linear-gradient(to bottom,rgba(11,13,12,0) 0,rgba(11,13,12,.97) 12vh)}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .hero h1,.tagline,.byline,.scroll-cue{animation:none;opacity:1}
+  .flow p,.flow h2,.layer img,.layer video,.hero-video{transition:none!important;transform:none!important;opacity:1}
+  .layer{transition:none}
+}
