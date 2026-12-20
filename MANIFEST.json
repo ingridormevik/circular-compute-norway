@@ -1,0 +1,342 @@
+﻿{
+    "commit":  "6fdaec8",
+    "built":  "2026-12-03T17:51:55",
+    "note":  "Pitch (?pitch=1) and documentary. No audio recordings included. Not published.",
+    "files":  [
+                  {
+                      "path":  "havet-som-kjoler.html",
+                      "bytes":  38770,
+                      "sha256":  "b23f471df7c26dc919cb1a554d061d39184dcba5a0dc5dc1215642f73c4ba5ff"
+                  },
+                  {
+                      "path":  "index.html",
+                      "bytes":  38770,
+                      "sha256":  "b23f471df7c26dc919cb1a554d061d39184dcba5a0dc5dc1215642f73c4ba5ff"
+                  },
+                  {
+                      "path":  "assets/hegreneset_ground_cover.jpg",
+                      "bytes":  85072,
+                      "sha256":  "ab107a7ef0ff57123e2debb9139cf469075ce11511768dc1a8d1f76386a849d5"
+                  },
+                  {
+                      "path":  "assets/hegreneset_silo_inscription.jpg",
+                      "bytes":  7884,
+                      "sha256":  "5493b50011bbe70a6ac17cd8130772af52b754a2e947441f9de977b281009f47"
+                  },
+                  {
+                      "path":  "assets/hegreneset_warehouse_gable.jpg",
+                      "bytes":  28893,
+                      "sha256":  "db8b12ed9fb162eebfbaf6c0788616e8b533d8ff722dfaaf8a536b80da5b0ea0"
+                  },
+                  {
+                      "path":  "assets/hegreneset_warehouse_side.jpg",
+                      "bytes":  28090,
+                      "sha256":  "ac5ed1794af8574699f1dada417a5976f60dd0707b63c6d971f9241eb989c0fd"
+                  },
+                  {
+                      "path":  "assets/fonts/cormorant-garamond-latin-400-italic.woff2",
+                      "bytes":  21612,
+                      "sha256":  "effe3ef07d4e0d249d837344e70bdf50fc94ccc44870b02103dad9a75d4e003f"
+                  },
+                  {
+                      "path":  "assets/fonts/cormorant-garamond-latin-400-normal.woff2",
+                      "bytes":  20648,
+                      "sha256":  "a9ff7df676353c21f7159a220f19b7d60b53910351ae822322b5280f30664acf"
+                  },
+                  {
+                      "path":  "assets/fonts/cormorant-garamond-latin-500-italic.woff2",
+                      "bytes":  21956,
+                      "sha256":  "66b937da1d31b12fa88c8ca30027b668961bc40421451700fc182f745a3f7a6e"
+                  },
+                  {
+                      "path":  "assets/fonts/cormorant-garamond-latin-500-normal.woff2",
+                      "bytes":  20940,
+                      "sha256":  "991c8aba7707066e8d0f351d53a4eedee3b5f00d1db335d9a2ee39903b4b0c8c"
+                  },
+                  {
+                      "path":  "assets/fonts/OFL-cormorant.txt",
+                      "bytes":  4385,
+                      "sha256":  "fe51d0a99f33f4333e1cb6a358a4604db98e1731f12fab060701a79f19a579be"
+                  },
+                  {
+                      "path":  "assets/hagen/bark_color.jpg",
+                      "bytes":  382971,
+                      "sha256":  "61e4d4fe2b7d096dae400ceaa6fdfff052233f53f1d8de9c335795cd6c42437e"
+                  },
+                  {
+                      "path":  "assets/hagen/bark_normal.jpg",
+                      "bytes":  405407,
+                      "sha256":  "af2825d3784cd51dfdf9dbb81ad17ecd6068942e27f6d00ab0cb5924a58b1fa8"
+                  },
+                  {
+                      "path":  "src/archive_editorial.js",
+                      "bytes":  9479,
+                      "sha256":  "d979431efbd7af83a5f49ce56dd880de0fcdee24abbcd0e7b3d8bdb54daa0fa8"
+                  },
+                  {
+                      "path":  "src/audit.js",
+                      "bytes":  33690,
+                      "sha256":  "3697b8bdc5777620565c0e062e09bbadf635e6d2812dbc4b5550b9afb4343456"
+                  },
+                  {
+                      "path":  "src/bergen_horizon.js",
+                      "bytes":  90991,
+                      "sha256":  "20d61852e9f4bee770c85f7008f489da660f7cc2a6bb1c23f16b16e510da26fc"
+                  },
+                  {
+                      "path":  "src/bergen_relief.js",
+                      "bytes":  210660,
+                      "sha256":  "f945edb843d4e0ce1d793a1e52bfe97eef932741ec805efe830c655c3b32bf0b"
+                  },
+                  {
+                      "path":  "src/camera.js",
+                      "bytes":  5750,
+                      "sha256":  "fbbc796caee274945e3535ae6c1ee68e0f3a13afbc3abf33a1d5cc4efeecbe54"
+                  },
+                  {
+                      "path":  "src/construction.js",
+                      "bytes":  37279,
+                      "sha256":  "d9f30a5b612784667ebeab1b10cec4116bd1e74acb97d572adc269a1a124982d"
+                  },
+                  {
+                      "path":  "src/env.js",
+                      "bytes":  18322,
+                      "sha256":  "c5ca4d8b3a58d18ceb3cee1d8c49d7b382bbeb6fed0b8d3c0945d163b3c5df63"
+                  },
+                  {
+                      "path":  "src/fish.js",
+                      "bytes":  14258,
+                      "sha256":  "3989b135b9cc4dbe340e03db6faf333daef8c48b81e6b91ae185353475fd769c"
+                  },
+                  {
+                      "path":  "src/flows.js",
+                      "bytes":  4296,
+                      "sha256":  "b26ba2eceb54e9c343281cc2e9e84820510879adb343652b1cc3cbb63db7ba7a"
+                  },
+                  {
+                      "path":  "src/grieg.js",
+                      "bytes":  3123,
+                      "sha256":  "7a5c56daf8c53ce2dea4c4e28e0ddec7d7bc4c9f7eedb80faf7c752a4abc2656"
+                  },
+                  {
+                      "path":  "src/hagen_mycelium.js",
+                      "bytes":  4270,
+                      "sha256":  "68d6f2059dad04b3816dfcb78d7e1fbc1bd7a8189868b7ad883ec7155332b8e9"
+                  },
+                  {
+                      "path":  "src/hagen_roots.js",
+                      "bytes":  15925,
+                      "sha256":  "75907bee334f643e1f87e766b64d901e777a9be0b0e1c57eb426ea66011c40ca"
+                  },
+                  {
+                      "path":  "src/knowledge.js",
+                      "bytes":  23646,
+                      "sha256":  "81fca03d08228e49a2470c9a44fe5434001100ea23b12b56de3575e5d31fdbb7"
+                  },
+                  {
+                      "path":  "src/landkit.js",
+                      "bytes":  25010,
+                      "sha256":  "74671c13c280fc4afd6dd6e72850282567db38420b3bb133da7b473b7ea2d7ef"
+                  },
+                  {
+                      "path":  "src/lightpool.js",
+                      "bytes":  1893,
+                      "sha256":  "58b099a26004a575c78b2a4d203a3601d62e2da5f3939fa17423282b3284e6f6"
+                  },
+                  {
+                      "path":  "src/machine_kit.js",
+                      "bytes":  21608,
+                      "sha256":  "d2d7e942394c76b4f72808a6091096156441998110764e5c8e5b47cf1b131f07"
+                  },
+                  {
+                      "path":  "src/main.js",
+                      "bytes":  20716,
+                      "sha256":  "5ba9c62dd59b7a60dd582025951a93c9661754a89d6550a4b2f222fd4c19af0d"
+                  },
+                  {
+                      "path":  "src/micro.js",
+                      "bytes":  8548,
+                      "sha256":  "1d1c2b26457f6ff038292afd72fc094b6fd61d9727a0c1790c00c1872cf5f1e2"
+                  },
+                  {
+                      "path":  "src/narration.js",
+                      "bytes":  22907,
+                      "sha256":  "9d612a2e0ff01effa00367521c83d7b9cf6d5575ea6f551312547b06b19de719"
+                  },
+                  {
+                      "path":  "src/overlays.js",
+                      "bytes":  9043,
+                      "sha256":  "7628cf7d14b4bae2550e8ee6f42f30b638ceb3f515a1401ac58270843d5792ee"
+                  },
+                  {
+                      "path":  "src/platform.js",
+                      "bytes":  34445,
+                      "sha256":  "3c7fad9f92d88af80e5e6a2db848f357f2ee502d09daeca3910d032907074dc9"
+                  },
+                  {
+                      "path":  "src/provenance.js",
+                      "bytes":  9235,
+                      "sha256":  "1eff123ebbc158cbf6e139577d86d0cf049c224ae3901962edf57bc68d809685"
+                  },
+                  {
+                      "path":  "src/racks.js",
+                      "bytes":  3557,
+                      "sha256":  "6ff17fd045c57069cbe2443b39da64056e66903d258497b0a7f063671342f978"
+                  },
+                  {
+                      "path":  "src/reel.js",
+                      "bytes":  14450,
+                      "sha256":  "11f39f730ae4fc1329472199c1a2ef2e305f4d35a37578bee55667fb5276b000"
+                  },
+                  {
+                      "path":  "src/references.js",
+                      "bytes":  40984,
+                      "sha256":  "3ab71c93939a6c7e6e01268f79d958365117fe5094219ded33cf0b8418d79f61"
+                  },
+                  {
+                      "path":  "src/room05.js",
+                      "bytes":  42434,
+                      "sha256":  "4115911c6f4177b1ca26d5c62fbb9f17f572ffb1a2a64508860c04998e0c198a"
+                  },
+                  {
+                      "path":  "src/room06.js",
+                      "bytes":  14833,
+                      "sha256":  "eb41ea78c6eef877700f38d2f7e729aefd0d77ac8abddbb7d17f6bccccdc30b1"
+                  },
+                  {
+                      "path":  "src/room10.js",
+                      "bytes":  29448,
+                      "sha256":  "d837c56750c6e45152a4245ba269474114409450cf7de62ed507847418162d30"
+                  },
+                  {
+                      "path":  "src/room11.js",
+                      "bytes":  3045,
+                      "sha256":  "9ec06bdff74e0f3034e5b77f3633f400065987ad1bd2d0dc0cdce5626c2b1de5"
+                  },
+                  {
+                      "path":  "src/roomkit.js",
+                      "bytes":  24599,
+                      "sha256":  "22d94d69ca9db151da3766586185dc23d083f473db1f8363df8c9366f3fe34b7"
+                  },
+                  {
+                      "path":  "src/rooms.js",
+                      "bytes":  13545,
+                      "sha256":  "8f2b736b2259753feea7453d3d4dafde920be57353b5cceefc05873229874924"
+                  },
+                  {
+                      "path":  "src/rooms_future.js",
+                      "bytes":  39017,
+                      "sha256":  "f24404a9eb85fa5ef046e389af829296bc15dde51c23f661516d96e9e0b78c16"
+                  },
+                  {
+                      "path":  "src/rooms_hydro.js",
+                      "bytes":  19340,
+                      "sha256":  "b7642a0676649b0ccbd97765468aec2e0d06fa668e07f584ecc0a3532a135791"
+                  },
+                  {
+                      "path":  "src/rooms_land.js",
+                      "bytes":  15257,
+                      "sha256":  "6bcdbfef0bd1fff0fdf900bd5a05211b9fe0c191ec57ff626d116f411dacbd74"
+                  },
+                  {
+                      "path":  "src/sea.js",
+                      "bytes":  14925,
+                      "sha256":  "1ce4d2540af2cc0c340d3ee0dba291128db4963d9553e78e8eabb7b502ea54ff"
+                  },
+                  {
+                      "path":  "src/shared.js",
+                      "bytes":  3100,
+                      "sha256":  "e584bd1b8bebd29118bf0fb2a7109efc5e5dfbc347e1d35150d092ea5af702a8"
+                  },
+                  {
+                      "path":  "src/soundscape.js",
+                      "bytes":  14686,
+                      "sha256":  "d8ef846f0b12c0d87d29d06917b6e9c8b176ab001a33b3e1a30d03989649df52"
+                  },
+                  {
+                      "path":  "src/subtitles.js",
+                      "bytes":  14978,
+                      "sha256":  "fc9a7fc1e481aa8ccbd2830fb03e939aa56ac2603cce2b3e4ca3f3ec65894496"
+                  },
+                  {
+                      "path":  "src/ui.js",
+                      "bytes":  32672,
+                      "sha256":  "c21486f1b8df28f18777d89eecbc2855197fa07d01d1142f93d6091b47b3bd44"
+                  },
+                  {
+                      "path":  "src/util.js",
+                      "bytes":  5914,
+                      "sha256":  "1c108d3fc081a02a48cb9f5a1b3158e27fd17ccade6d9c2bebdaf064c6999fbe"
+                  },
+                  {
+                      "path":  "src/voice.js",
+                      "bytes":  3625,
+                      "sha256":  "211de7ed6554638cf4746aba9cee56ab46f5bbecfffdbbbedea72d8690e5a2c4"
+                  },
+                  {
+                      "path":  "vendor/three/THREE-LICENSE.txt",
+                      "bytes":  1081,
+                      "sha256":  "852e0e8699169bf9f6fdc6bda3e682d078dcbc738b5d33e74df594721bff271d"
+                  },
+                  {
+                      "path":  "vendor/three/three.module.min.js",
+                      "bytes":  691654,
+                      "sha256":  "8e71269b773b81802e7f5f71d8528f1e0c29a82c55f0609845b528389aed8439"
+                  },
+                  {
+                      "path":  "vendor/three/jsm/postprocessing/EffectComposer.js",
+                      "bytes":  4882,
+                      "sha256":  "0dbb9c044721be861e8b7f17a273475c47388cee6fd16474c56d715df2fe65b2"
+                  },
+                  {
+                      "path":  "vendor/three/jsm/postprocessing/MaskPass.js",
+                      "bytes":  2335,
+                      "sha256":  "b0360737a0fa5a3416f062915a16b0448a93f26e01d0e559d9c9cfac8b9cf46d"
+                  },
+                  {
+                      "path":  "vendor/three/jsm/postprocessing/OutputPass.js",
+                      "bytes":  2621,
+                      "sha256":  "e040260fd6c8c26f155432e181b407b35c43e44314b9aad1c56222a2655aa51c"
+                  },
+                  {
+                      "path":  "vendor/three/jsm/postprocessing/Pass.js",
+                      "bytes":  1801,
+                      "sha256":  "e142845fdd6a19d979c6f064dd71e5f5b7a4d35bd6eb4f5af46edf2eabff9da9"
+                  },
+                  {
+                      "path":  "vendor/three/jsm/postprocessing/RenderPass.js",
+                      "bytes":  2040,
+                      "sha256":  "d57f1aa0e21be0f0969547006560ecf1678fdf2de18251b5a70b76a62390de7d"
+                  },
+                  {
+                      "path":  "vendor/three/jsm/postprocessing/ShaderPass.js",
+                      "bytes":  1653,
+                      "sha256":  "84d3854fd7e42a4a0aeddd6c58c902ad0b3aea82bf7d5e7cb76c24248acfb0b7"
+                  },
+                  {
+                      "path":  "vendor/three/jsm/postprocessing/UnrealBloomPass.js",
+                      "bytes":  12825,
+                      "sha256":  "9cfd2ff389368709af19c0f55171bf80aa8126c9215611ee608a902a0846813b"
+                  },
+                  {
+                      "path":  "vendor/three/jsm/shaders/CopyShader.js",
+                      "bytes":  616,
+                      "sha256":  "5827504ed05e7ae252e75f53b3fb10caa96ec21e70a78143e9ef90d430f1107e"
+                  },
+                  {
+                      "path":  "vendor/three/jsm/shaders/LuminosityHighPassShader.js",
+                      "bytes":  1211,
+                      "sha256":  "58830498f7c6eafbfa2874319cfc79aa8d1ccf68b46fd5ab1c0d409ebef2eb62"
+                  },
+                  {
+                      "path":  "vendor/three/jsm/shaders/OutputShader.js",
+                      "bytes":  1575,
+                      "sha256":  "b20bb58821aa527f80a052f36e18c188f9202c6edaabf895c665594cd54c8320"
+                  },
+                  {
+                      "path":  "vendor/three/jsm/utils/BufferGeometryUtils.js",
+                      "bytes":  33141,
+                      "sha256":  "5beb9dc7e9248a32f7b5e8cc0dd5fd4054d227d8e19a3a98b4715f6d2784c4ef"
+                  }
+              ]
+}
